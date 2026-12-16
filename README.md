@@ -36,3 +36,7 @@ From and To describe geometric order along the dominant axis, not electrical dir
 Run on an approved local machine. Never submit restricted documents to a hosted copy or commit them to Git. The server binds to loopback, works in memory and uses no remote services. Browser state, operating system buffers and downloaded CSVs may retain data. Use only trusted files. The server is single-user and does not sandbox document parsers.
 
 Run `python -m unittest -v` for synthetic regression tests. Run `python sample.py` to generate training.pdf for import. The sample exercises 14 simple routes across two pages. Its results do not predict accuracy on other drawings.
+
+## Versions and project records
+
+The first prototype is **v0.1.0**. See the [changelog](CHANGELOG.md) for version-specific updates and [project notes](docs/PROJECT.md) for design decisions, reproducible checks, known gaps and instructions for opening older versions. The [maintenance checklist](AGENTS.md) covers future updates.
