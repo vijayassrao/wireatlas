@@ -2,9 +2,13 @@
 
 A diagram review tool that turns labeled wiring diagrams into a searchable connection table. Select a row to highlight the route and its reference labels on the original sheet. The included two-page drawing is entirely synthetic.
 
+![WireAtlas highlights the selected connection on a synthetic lighting panel](docs/overview.png)
+
+**Try the cross-page demo** after starting the app. Choose **Try linked pages**, then **Find wiring diagrams**. Group pages 2 and 4 as one diagram and choose **Trace selected**. Select W-501 to follow the suggested route from J101 through X301 to P401.
+
 ## Upload and review
 
-Choose **Wiring** for wire routes or **Venn circles** for pairs of overlapping circular outlines. Tap **Upload PDF / image** and select a file. One mode applies to all pages per run. To check both modes, save the review and open the original again in the other mode. Use the page selector to find pages with matches. The table covers the whole document. Tap a row to locate the trace.
+Choose **Wiring** for wire routes or **Venn circles** for pairs of overlapping circular outlines. Tap **Upload PDF / image** and select a file. One mode applies to all pages per run. To check both modes, save the review and open the original again in the other mode. Use the page selector to find pages with matches. The table covers the selected pages. Tap a row to locate the trace.
 
 Venn mode assigns circle numbers per page. It can miss faint, elliptical or highly cluttered outlines and can mistake other circles for diagrams. Verify each pair visually. It does not extract region contents or solve set relationships.
 
@@ -35,7 +39,9 @@ On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`. Open **http://
 
 PyMuPDF reads positioned words and vector segments. For pages missing usable text or lines, OpenCV isolates horizontal and vertical strokes and Tesseract attempts local OCR. Nearby segment endpoints are merged, simple chains are followed through bends, and nearby alphanumeric references are matched to endpoints. A nearby label supplies the wire ID, with a preference for common wire prefixes. Tune ID and WIRE in tracing.py for different conventions. A question mark means no wire ID was matched.
 
-From and To describe geometric order along the dominant axis, not electrical direction. The generated grid is independent of printed sheet zones. There is no automatic cross-sheet continuity, symbol interpretation or reliable handling of branches, buses, broken lines, mixed raster/vector pages or rotated text. Crossing interiors are not joined. The viewer zooms a capped raster preview. Very wide sheets and large documents can lose small text. OCR can miss or misread entire connections.
+From and To reflect drawing order. Electrical direction must be checked separately. The generated grid is independent of printed sheet zones. Grouped pages can suggest continuations using wire and terminal labels. Branches, buses, off-sheet arrows, crossing lines and rotated text still need manual review.
+
+Embedded panels are inspected at their native resolution within resource limits. The viewer uses SVG for eligible large vector sheets and a capped raster preview elsewhere. OCR can misread or miss entire connections.
 
 **For document indexing only.** Verify every result against approved source material. Do not rely on this prototype for maintenance or safety decisions.
 
@@ -47,4 +53,8 @@ Run `python -m unittest -v` for synthetic regression tests. Run `python sample.p
 
 ## Versions and project records
 
-Current version **v0.2.0**. See the [changelog](CHANGELOG.md) for version-specific updates and [project notes](docs/PROJECT.md) for design decisions, reproducible checks, known gaps and instructions for opening older versions. The [maintenance checklist](AGENTS.md) covers future updates.
+Current version **v0.3.0**. See the [changelog](CHANGELOG.md) for version-specific updates and [project notes](docs/PROJECT.md) for design decisions, reproducible checks, known gaps and instructions for opening older versions. The [maintenance checklist](AGENTS.md) covers future updates.
+
+## Select pages and group diagrams
+
+Upload a multi-page PDF in Wiring mode. Select **Find wiring diagrams** for suggestions or **Whole document** for all sheets. Search by page number or embedded PDF text. Check or uncheck individual pages. For one drawing spread across sheets, check **Selected pages form one wiring diagram**. For several drawings assign a group name to each related set. Choose **Trace selected** and select a result to review its cross-page matches. See the project notes for the matching rules and privacy limits.

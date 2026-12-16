@@ -1,5 +1,14 @@
 # WireAtlas changelog
 
+## v0.3.0
+
+- Search PDF text, preview sheets and choose which pages to trace. Original page numbers stay visible.
+- Inspect embedded wiring panels using OCR, including some dashed routes, and zoom into large vector sheets.
+- Group sheets to review possible continuations. Follow matching IDs across pages, link segments manually and export candidate routes to CSV.
+- Try the built-in four-page example to see a wire continue from page 2 to page 4.
+
+Save open reviews before upgrading. Install the requirements and restart the local server. No new dependencies are required. Existing reviews open without groups. Reanalyze the source to select groups. Check all suggested connections against the original drawing.
+
 ## v0.2.0
 
 - Upload non-confidential PDFs and images in the authenticated preview. The local server still runs on loopback by default.

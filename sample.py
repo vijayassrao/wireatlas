@@ -42,3 +42,31 @@ if __name__ == "__main__":
     from pathlib import Path
 
     Path("training.pdf").write_bytes(sample())
+
+
+def split_example():
+    """Nonconsecutive wiring pages share an off-sheet ID."""
+    with pdf.open() as doc:
+        for i, title in enumerate(
+            ["Cover", "Wiring diagram • source", "Notes", "Wiring diagram • return"]
+        ):
+            p = doc.new_page(width=700, height=400)
+            p.insert_text((40, 50), title, fontsize=21)
+            if i % 2 == 0:
+                p.insert_text(
+                    (40, 130),
+                    "Training example. Choose pages 2 and 4 and group them together.",
+                    fontsize=15,
+                )
+                continue
+            for j, (a, b, w) in enumerate(
+                [("J101", "X301", "W-501"), ("J102", "X302", "W-502")]
+                if i == 1
+                else [("X301", "P401", "W-501"), ("X302", "P402", "W-502")]
+            ):
+                y = 155 + j * 100
+                p.insert_text((45, y + 5), a, fontsize=16)
+                p.insert_text((600, y + 5), b, fontsize=16)
+                p.insert_text((290, y - 9), w, fontsize=16)
+                p.draw_line((102, y), (590, y), width=1.6)
+        return doc.tobytes()

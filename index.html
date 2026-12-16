@@ -297,6 +297,134 @@
         width: 100%;
       }
     }
+    td {
+      font-size: 12px;
+      padding: 12px 5px;
+    }
+    td:first-child {
+      padding-left: 10px;
+    }
+    #list table {
+      min-width: 385px;
+    }
+    @media (max-width: 600px) {
+      #list table {
+        min-width: 0;
+      }
+      td,
+      th {
+        font-size: 11px;
+        padding: 9px 3px;
+      }
+      td:first-child {
+        padding-left: 4px;
+      }
+      #view {
+        height: 40vh;
+      }
+      #message {
+        font-size: 12px;
+      }
+    }
+    #picker {
+      width: min(925px, 96vw);
+      max-height: 94dvh;
+      overflow: auto;
+      padding: 18px;
+    }
+    #picker [hidden],
+    #links[hidden] {
+      display: none;
+    }
+    #picker input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+      accent-color: #087968;
+      margin: 3px;
+    }
+    #together {
+      margin: 6px 0;
+      font-weight: bold;
+    }
+    #picker input {
+      margin: 0;
+    }
+    #cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      padding: 10px 0;
+      overflow: auto;
+      max-height: 44vh;
+    }
+    #cards > div {
+      border: 2px solid #d6dee5;
+      border-radius: 9px;
+      padding: 7px;
+    }
+    #cards label {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #cards .chosen {
+      background: #e1f6ef;
+      border-color: #087968;
+    }
+    #cards img {
+      display: block;
+      object-fit: contain;
+      width: 100%;
+      height: 120px;
+      background: white;
+      margin: 6px 0;
+    }
+    #cards input:not([type="checkbox"]) {
+      padding: 6px;
+      margin-top: 6px;
+    }
+    #picker .bar {
+      position: sticky;
+      bottom: 0;
+      background: white;
+      padding: 8px 0;
+    }
+    #links {
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+      background: #f1faf7;
+      overflow-wrap: anywhere;
+    }
+    #links div {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    #links button {
+      white-space: normal;
+      text-align: left;
+    }
+    #links select {
+      width: min(330px, 100%);
+    }
+    @media (max-width: 480px) {
+      #cards {
+        grid-template-columns: 1fr 1fr;
+        max-height: 36vh;
+      }
+      #picker {
+        padding: 10px;
+      }
+      #picker .tools {
+        gap: 4px;
+      }
+      #picker button {
+        font-size: 13px;
+      }
+    }
   </style>
   <header>
     <svg
@@ -310,9 +438,10 @@
       <path d="M4 8H18V24H28M4 24H11V16M24 16V8H28" />
       <circle cx="4" cy="8" r="2" />
       <circle cx="28" cy="24" r="2" /></svg
-    ><strong>WireAtlas</strong
+    ><strong>WireAtlas · Beta</strong
     ><small class="push" id="locationLabel">● &nbsp; Local processing</small
     ><button id="demo">Sample</button
+    ><button id="split">Try linked pages</button
     ><select id="kind" aria-label="Diagram type">
       <option value="trace">Wiring</option>
       <option value="venn">Venn circles</option></select
@@ -359,7 +488,8 @@
                 <th>From</th>
                 <th>To</th>
                 <th>Pg</th>
-                <th>Grid / zone</th>
+                <th>Grid</th>
+                <th>Panel</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -393,6 +523,7 @@
           ><button id="edit">Edit</button
           ><button id="add" class="primary">+ Trace</button>
         </footer>
+        <div id="links" hidden></div>
         <div id="drawHint" hidden>
           Click the start, bends and end. Drag to pan.
           <button id="undo">Undo</button> <button id="finish">Finish</button>
@@ -404,6 +535,37 @@
       traces. Keep the file private.</small
     >
   </main>
+  <dialog id="picker" aria-labelledby="pickTitle">
+    <h2 id="pickTitle">Choose pages to trace</h2>
+    <p id="pickDesc">
+      Suggestions use page previews and searchable text. Review the selection
+      before tracing.
+    </p>
+    <div class="tools">
+      <button id="findPages">Find wiring diagrams</button>
+      <button id="allPages">Whole document</button>
+      <button id="nonePages">Clear all</button>
+    </div>
+    <input
+      type="search"
+      id="pageQuery"
+      placeholder="Search page number or PDF text"
+      aria-label="Search page number or PDF text"
+    />
+    <label id="together"
+      ><input id="same" type="checkbox" /> Selected pages form one wiring
+      diagram</label
+    >
+    <small id="groupHelp"
+      >For several diagrams, give related pages the same group name. Leave
+      unrelated pages blank.</small
+    >
+    <div id="cards"></div>
+    <div class="bar">
+      <b id="total"></b><button class="push" id="stopPick">Cancel</button
+      ><button id="run" class="primary">Trace selected</button>
+    </div>
+  </dialog>
   <dialog id="editor">
     <form id="form">
       <h2>Connection details</h2>
@@ -444,6 +606,253 @@
         (1 + Math.min(7, Math.max(0, Math.floor((8 * u) / p.width))))
       );
     }
+    function pickPages(items, wire) {
+      const dlg = $("picker"),
+        cards = $("cards");
+      cards.replaceChildren();
+      $("same").checked = false;
+      $("pageQuery").value = "";
+      $("together").hidden =
+        $("groupHelp").hidden =
+        $("findPages").hidden =
+          !wire;
+      const controls = items.map((item) => {
+        const card = document.createElement("div"),
+          label = document.createElement("label");
+        const check = document.createElement("input"),
+          image = document.createElement("img"),
+          group = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = true;
+        check.setAttribute("aria-label", "Page " + item.number);
+        image.src = "data:image/jpeg;base64," + item.thumb;
+        image.alt = "";
+        group.placeholder = "Group name";
+        group.maxLength = 32;
+        group.setAttribute("aria-label", "Group for page " + item.number);
+        label.append(check, " Page " + item.number, image);
+        if (item.likely && wire) label.append("Likely wiring");
+        card.append(label, group);
+        cards.append(card);
+        check.onchange = update;
+        return { item, check, card, group };
+      });
+      function update() {
+        const chosen = controls.filter((c) => c.check.checked);
+        $("total").textContent =
+          chosen.length + " / " + controls.length + " selected";
+        $("run").disabled = !chosen.length;
+        for (const { card, group, check } of controls) {
+          card.classList.toggle("chosen", check.checked);
+          group.hidden = !wire || $("same").checked;
+          group.disabled = !check.checked;
+        }
+      }
+      function set(mode) {
+        for (const c of controls)
+          c.check.checked =
+            mode === "all" || (mode === "find" && c.item.likely);
+        $("pageQuery").value = "";
+        $("pageQuery").oninput();
+        update();
+      }
+      $("pageQuery").oninput = () => {
+        const q = $("pageQuery").value.trim().toLowerCase();
+        for (const c of controls)
+          c.card.hidden =
+            !!q &&
+            !(/^\d+$/.test(q)
+              ? String(c.item.number) === q
+              : c.item.text.toLowerCase().includes(q));
+      };
+      $("same").onchange = update;
+      $("findPages").onclick = () => set("find");
+      $("allPages").onclick = () => set("all");
+      $("nonePages").onclick = () => set("none");
+      $("stopPick").onclick = () => dlg.close("cancel");
+      $("run").onclick = () => dlg.close("run");
+      update();
+      dlg.returnValue = "";
+      dlg.showModal();
+      return new Promise(
+        (resolve) =>
+          (dlg.onclose = () => {
+            const selected = controls.filter((c) => c.check.checked);
+            resolve(
+              dlg.returnValue === "run"
+                ? selected.map(({ item, group }) => ({
+                    number: item.number,
+                    group: wire
+                      ? $("same").checked
+                        ? "Diagram 1"
+                        : group.value.trim()
+                      : "",
+                  }))
+                : null,
+            );
+            cards.replaceChildren();
+          }),
+      );
+    }
+
+    function pageNo(pg) {
+      return pages[pg].number ?? pg + 1;
+    }
+    function siblings(r) {
+      if (!r || !pages[r.pg].group) return [];
+      return rows.filter(
+        (t) => t.pg !== r.pg && pages[t.pg].group === pages[r.pg].group,
+      );
+    }
+    function related(r) {
+      const norm = (s) =>
+        String(s || "")
+          .trim()
+          .toUpperCase()
+          .replace(/\s+/g, " ");
+      const wire = norm(r.wire);
+      const pins = [r.src, r.dst]
+        .map(norm)
+        .filter((s) => s && !["?", "UNRESOLVED", "UNKNOWN", "-"].includes(s));
+      const candidates = [];
+      for (const t of siblings(r)) {
+        const sameWire = wire && wire !== "?" && wire === norm(t.wire);
+        const shared = [t.src, t.dst].map(norm).filter((s) => pins.includes(s));
+        const manual = r.links?.includes(t.uid);
+        if (!manual && !sameWire && !shared.length) continue;
+        const reason = manual
+          ? "Manually linked"
+          : shared.length === 2
+            ? "Repeated endpoints"
+            : sameWire && shared.length
+              ? "Wire and terminal match"
+              : sameWire
+                ? "Wire ID only"
+                : "Shared terminal";
+        candidates.push({ t, reason });
+      }
+      return candidates;
+    }
+    // Join only unambiguous, non-branching chains with one segment per sheet.
+    // Drawing order is geometric and does not imply current direction.
+    function chain(r) {
+      const norm = (s) =>
+        String(s || "")
+          .trim()
+          .toUpperCase()
+          .replace(/\s+/g, " ");
+      const group = pages[r.pg].group,
+        wire = norm(r.wire);
+      if (!group || !wire || wire === "?") return "";
+      const parts = rows.filter(
+        (t) => pages[t.pg].group === group && norm(t.wire) === wire,
+      );
+      if (
+        parts.length < 2 ||
+        new Set(parts.map((t) => t.pg)).size !== parts.length
+      )
+        return "";
+      const at = new Map();
+      for (const t of parts) {
+        for (const pin of [t.src, t.dst]) {
+          const k = norm(pin);
+          if (!k || ["?", "UNKNOWN", "UNRESOLVED", "-"].includes(k)) return "";
+          if (!at.has(k)) at.set(k, []);
+          at.get(k).push(t);
+          if (at.get(k).length > 2) return "";
+        }
+      }
+      const ends = [...at.keys()].filter((k) => at.get(k).length === 1);
+      if (ends.length !== 2) return "";
+      let pin = ends[0];
+      const seen = new Set(),
+        route = [pin];
+      while (seen.size < parts.length) {
+        const t = at.get(pin).find((v) => !seen.has(v));
+        if (!t) return "";
+        seen.add(t);
+        pin = norm(norm(t.src) === pin ? t.dst : t.src);
+        route.push("p." + pageNo(t.pg), pin);
+      }
+      return route.join(" — ");
+    }
+    function showLinks() {
+      const area = $("links");
+      area.replaceChildren();
+      const r = selected,
+        group = pages[pg]?.group;
+      area.hidden = !group || !!draft;
+      if (area.hidden) return;
+      const label = document.createElement("b");
+      label.textContent = group + " · Cross-page review";
+      area.append(label);
+      if (!r) return;
+      const summary = chain(r);
+      if (summary) {
+        const span = document.createElement("span");
+        span.textContent = "Candidate route · " + summary;
+        area.append(span);
+      }
+      const matches = related(r);
+      const note = document.createElement("small");
+      note.textContent = matches.length
+        ? "Check each possible continuation against both sheets."
+        : "No matching ID. You can link a continuation manually.";
+      area.append(note);
+      const caption = (t) =>
+        "Page " +
+        pageNo(t.pg) +
+        " · " +
+        (t.wire || "?") +
+        " · " +
+        t.src +
+        " → " +
+        t.dst;
+      for (const { t, reason } of matches) {
+        const line = document.createElement("div"),
+          jump = document.createElement("button");
+        jump.textContent = caption(t);
+        jump.onclick = () => {
+          select(t, true);
+          view.scrollIntoView({ block: "center" });
+        };
+        line.append(jump, " " + reason);
+        area.append(line);
+      }
+      const other = siblings(r);
+      if (!other.length) return;
+      const choice = document.createElement("select"),
+        apply = document.createElement("button");
+      choice.setAttribute("aria-label", "Continuation on another page");
+      choice.add(new Option("Choose a trace on another page", ""));
+      for (const t of other) choice.add(new Option(caption(t), t.uid));
+      const get = () => other.find((t) => t.uid === choice.value);
+      choice.onchange = () => {
+        apply.disabled = !choice.value;
+        apply.textContent = r.links?.includes(choice.value)
+          ? "Remove manual link"
+          : "Link traces";
+      };
+      choice.onchange();
+      apply.onclick = () => {
+        const t = get();
+        if (!t) return;
+        const remove = r.links?.includes(t.uid);
+        for (const [a, b] of [
+          [r, t],
+          [t, r],
+        ])
+          a.links = remove
+            ? (a.links || []).filter((id) => id !== b.uid)
+            : [...new Set([...(a.links || []), b.uid])];
+        dirty = true;
+        showLinks();
+      };
+      const controls = document.createElement("div");
+      controls.append(choice, apply);
+      area.append(controls);
+    }
+
     function fields(r) {
       let a = cell(r.path[0], pages[r.pg]),
         b = cell(r.path.at(-1), pages[r.pg]);
@@ -451,8 +860,9 @@
         r.wire || "?",
         r.src,
         r.dst,
-        r.pg + 1,
+        pageNo(r.pg),
         r.zone || (a === b ? a : a + "–" + b),
+        r.panel || "—",
       ];
     }
     function visible() {
@@ -464,11 +874,13 @@
       );
     }
     function table() {
+      showLinks();
       const counts = pages.map(() => 0);
       for (const r of rows) counts[r.pg]++;
       Array.from($("page").options).forEach(
         (opt, i) =>
-          (opt.textContent = "Page " + (i + 1) + " · " + counts[i] + " traces"),
+          (opt.textContent =
+            "Page " + pageNo(i) + " · " + counts[i] + " traces"),
       );
       const body = document.querySelector("tbody");
       body.replaceChildren();
@@ -479,11 +891,13 @@
       for (const r of matches) {
         let tr = body.insertRow();
         tr.tabIndex = 0;
+        if (r.dst === "Unresolved") tr.style.color = "#a84512";
         if (selected === r) tr.className = "active";
         for (let val of fields(r)) tr.insertCell().textContent = val;
         tr.onclick = () => {
           if (draft) return;
           select(r, true);
+          if (innerWidth <= 1050) view.scrollIntoView({ block: "center" });
         };
         tr.onkeydown = (e) => {
           if (e.key === "Enter") tr.click();
@@ -524,7 +938,9 @@
         shape("image", {
           width: p.width,
           height: p.height,
-          href: "data:image/png;base64," + p.image,
+          href: p.image.startsWith("svg:")
+            ? "data:image/svg+xml;base64," + p.image.slice(4)
+            : "data:image/png;base64," + p.image,
           preserveAspectRatio: "none",
         });
         sheet.dataset.page = pg;
@@ -579,12 +995,44 @@
         });
         return;
       }
+      if (selected?.panel && selected.boxes?.length) {
+        const clip = shape("clipPath", {
+          id: "avoidText",
+          clipPathUnits: "userSpaceOnUse",
+        });
+        const cuts = selected.boxes
+          .map(
+            ([a, b, c, d]) =>
+              "M" +
+              (a - 0.4) +
+              " " +
+              (b - 0.4) +
+              "H" +
+              (c + 0.4) +
+              "V" +
+              (d + 0.4) +
+              "H" +
+              (a - 0.4) +
+              "Z",
+          )
+          .join(" ");
+        clip.append(
+          shape("path", {
+            d: "M0 0H" + p.width + "V" + p.height + "H0Z " + cuts,
+            "clip-rule": "evenodd",
+          }),
+        );
+      }
       for (let [stroke, width] of [
         ["#00bc9470", 11],
         ["#007b69", 3],
       ])
         shape("polyline", {
           points: path.join(" "),
+          "clip-path":
+            selected?.panel && selected.boxes?.length
+              ? "url(#avoidText)"
+              : "none",
           stroke,
           fill: "none",
           "stroke-width": width,
@@ -594,7 +1042,7 @@
         shape("circle", {
           cx,
           cy,
-          r: 5 / scale,
+          r: (selected?.panel ? 2 : 5) / scale,
           fill: "#fff",
           stroke: "#00816f",
           "stroke-width": 3,
@@ -726,6 +1174,8 @@
     };
     $("cancel").onclick = () => $("editor").close();
     $("remove").onclick = () => {
+      for (const t of rows)
+        if (t.links) t.links = t.links.filter((id) => id !== selected.uid);
       rows = rows.filter((r) => r !== selected);
       dirty = true;
       $("editor").close();
@@ -733,7 +1183,7 @@
     };
     $("form").onsubmit = (e) => {
       e.preventDefault();
-      let r = selected || { pg, path: draft };
+      let r = selected || { pg, path: draft, uid: crypto.randomUUID() };
       for (let k of keys) r[k] = $(k).value.trim();
       if (draft) rows.push(r);
       r.method = draft ? "Manual" : "Edited";
@@ -757,15 +1207,37 @@
           "To",
           "Page",
           "Zone",
+          "Panel",
           "Zone source",
           "Method",
           "Status",
+          "Diagram group",
+          "Cross-page traces",
+          "Candidate route",
         ],
         ...visible().map((r) => [
           ...fields(r),
           r.zone ? "Entered" : "Generated",
           r.method,
           "Verify against source",
+          pages[r.pg].group || "",
+          related(r)
+            .map(
+              ({ t, reason }) =>
+                "Page " +
+                pageNo(t.pg) +
+                " " +
+                (t.wire || "?") +
+                " " +
+                t.src +
+                " to " +
+                t.dst +
+                " (" +
+                reason +
+                ")",
+            )
+            .join(" | "),
+          chain(r),
         ]),
       ];
       let a = document.createElement("a");
@@ -815,14 +1287,21 @@
           (p) =>
             [p.width, p.height].every((n) => Number.isFinite(n) && n > 0) &&
             typeof p.mode === "string" &&
+            (p.group === undefined || typeof p.group === "string") &&
+            (p.number === undefined ||
+              (Number.isInteger(p.number) && p.number > 0)) &&
             typeof p.image === "string" &&
-            p.image.startsWith("iVBOR") &&
+            (p.image.startsWith("iVBOR") || p.image.startsWith("svg:")) &&
             Array.isArray(p.rows) &&
             p.rows.every(
               (r) =>
                 ["wire", "src", "dst", "zone", "method"].every(
                   (k) => typeof (r[k] ?? "") === "string",
                 ) &&
+                (r.uid === undefined || typeof r.uid === "string") &&
+                (!r.links ||
+                  (Array.isArray(r.links) &&
+                    r.links.every((v) => typeof v === "string"))) &&
                 Array.isArray(r.path) &&
                 r.path.length >= 2 &&
                 r.path.length <= 30000 &&
@@ -865,7 +1344,12 @@
         $("restore").disabled =
         $("demo").disabled =
           true;
-      $("message").textContent = "Reading pages and tracing lines…";
+      const previous = $("message").textContent;
+      const kind = $("kind").value;
+      $("kind").disabled = true;
+      $("message").textContent = file
+        ? "Preparing page previews…"
+        : "Loading example…";
       document.querySelector(".panels").inert = true;
       try {
         let title = file?.name || "Training panels.pdf";
@@ -875,10 +1359,36 @@
           pages = doc.pages;
           title = doc.name;
         } else {
-          const res = await fetch(file ? "/" + $("kind").value : "/sample", {
+          let selectedPages = null;
+          if (file) {
+            const scan = await fetch("/inventory", {
+              method: "POST",
+              headers: {
+                "X-WireAtlas": key,
+                "Content-Type": "application/octet-stream",
+              },
+              body: file,
+            });
+            if (!scan.ok) throw Error();
+            const items = await scan.json();
+            selectedPages =
+              items.length === 1
+                ? [{ number: 1, group: "" }]
+                : await pickPages(items, kind === "trace");
+            if (!selectedPages) {
+              $("message").textContent = previous;
+              return;
+            }
+            $("message").textContent =
+              "Tracing " + selectedPages.length + " selected page(s)…";
+          }
+          const res = await fetch(file ? "/" + kind : "/sample", {
             method: "POST",
             headers: {
               "X-WireAtlas": key,
+              "X-Pages": JSON.stringify(
+                selectedPages?.map((p) => p.number) ?? null,
+              ),
               "Content-Type": "application/octet-stream",
             },
             body: file || null,
@@ -887,10 +1397,16 @@
           const result = await res.json();
           if (!Array.isArray(result) || !result.length) throw Error();
           pages = result;
+          pages.forEach((p, i) => (p.group = selectedPages?.[i].group || ""));
         }
         $("kind").value = pages[0].mode === "Venn circles" ? "venn" : "trace";
         rows = pages.flatMap((p, pg) =>
-          p.rows.map((r) => ({ ...r, pg, method: r.method || p.mode })),
+          p.rows.map((r) => ({
+            ...r,
+            pg,
+            uid: r.uid || crypto.randomUUID(),
+            method: r.method || p.mode,
+          })),
         );
         $("name").textContent = title;
         $("summary").textContent =
@@ -898,18 +1414,20 @@
           " page(s) · " +
           (restore ? "Saved review" : file ? "Analyzed" : "Synthetic sample");
         $("page").replaceChildren(
-          ...pages.map((p, i) => new Option("Page " + (i + 1), i)),
+          ...pages.map((p, i) => new Option("Page " + pageNo(i), i)),
         );
-        pg = 0;
+        pg = rows[0]?.pg ?? 0;
         dirty = false;
         draft = null;
         delete sheet.dataset.page;
         $("search").value = "";
-        select(rows.find((r) => r.pg === 0));
+        select(rows[0], true);
         $("message").textContent =
           "Review required · " +
           rows.length +
-          " candidates. Check every ID and route against the original. " +
+          " candidates · " +
+          rows.filter((r) => r.dst === "Unresolved").length +
+          " unresolved. Panels are numbered from top to bottom.  Check every ID and route against the original. " +
           (pages.some((p) => !p.rows.length)
             ? "Some sheets have no matches. Use + Trace to add routes. "
             : "") +
@@ -920,6 +1438,7 @@
           : "Could not analyze file. Try an unlocked PDF, PNG, JPEG or TIFF up to 50 MiB and 80 pages, or split large scans.";
       } finally {
         busy = false;
+        $("kind").disabled = false;
         $("openFile").disabled =
           $("restore").disabled =
           $("demo").disabled =
@@ -928,6 +1447,16 @@
         document.querySelector(".panels").inert = false;
       }
     }
+    $("split").onclick = async () => {
+      if (busy) return;
+      const response = await fetch("/split.pdf");
+      if (response.ok)
+        load(
+          new File([await response.blob()], "Linked pages.pdf", {
+            type: "application/pdf",
+          }),
+        );
+    };
     $("demo").onclick = () => load();
     $("openFile").onclick = () => $("file").click();
     $("file").onchange = (e) => {

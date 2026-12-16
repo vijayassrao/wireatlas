@@ -1,5 +1,6 @@
 """Page coordinates are PDF points or source pixels for plain images."""
 
+from panels import image_rows, detect
 import base64
 import csv
 import re
@@ -187,17 +188,36 @@ def overlaps(gray, scale):
     return rows
 
 
-def analyze(raw, venn=False):
+def analyze(raw, venn=False, selected=None):
     with pdf.open(stream=raw) as doc:
         if doc.needs_pass or not 1 <= len(doc) <= 80:
             raise ValueError
+        numbers = list(range(1, len(doc) + 1)) if selected is None else selected
+        if (
+            not isinstance(numbers, list)
+            or not numbers
+            or any(type(n) is not int or not 1 <= n <= len(doc) for n in numbers)
+            or numbers != sorted(set(numbers))
+        ):
+            raise ValueError("Invalid selection")
         pages = []
-        for page in doc:
+        vocab = (
+            set(
+                re.findall(
+                    r"\b[A-Z0-9]{3,}\b",
+                    " ".join(doc[n - 1].get_text() for n in numbers),
+                )
+            )
+            if doc.is_pdf and not venn
+            else set()
+        )
+        for n in numbers:
+            page = doc[n - 1]
             width, height = page.rect.width, page.rect.height
             scale = min(
                 3 if doc.is_pdf else 1.5,
                 14000 / max(width, height),
-                sqrt(min(12e6, 100e6 / len(doc)) / (width * height)),
+                sqrt(min(12e6, 100e6 / len(numbers)) / (width * height)),
             )
             pix = page.get_pixmap(matrix=pdf.Matrix(scale, scale), colorspace=pdf.csRGB)
             gray = cv2.cvtColor(
@@ -229,19 +249,61 @@ def analyze(raw, venn=False):
                 for t in d["items"]
                 if t[0] == "l"
             ]
+            native = image_rows(page, vocab) if doc.is_pdf else []
+            if not doc.is_pdf and page.number == 0:
+                source = cv2.imdecode(
+                    np.frombuffer(raw, np.uint8), cv2.IMREAD_GRAYSCALE
+                )
+                if source is not None and source.size <= 24e6:
+                    try:
+                        native = detect(source)
+                    except (OSError, subprocess.SubprocessError):
+                        native = []
+                    for row in native:
+                        for group in row["path"] + row["boxes"]:
+                            for i in range(len(group)):
+                                group[i] *= (
+                                    height / source.shape[0]
+                                    if i % 2
+                                    else width / source.shape[1]
+                                )
+                        row["panel"] = 1
             mode = "Vector PDF"
-            if not lines or not any(ID.fullmatch(w[4]) for w in words):
+            if native:
+                mode = "Panel OCR"
+            elif len(words) > 80 and len(lines) < 4 and not page.get_images():
+                mode = "Text page"
+            elif not lines or not any(ID.fullmatch(w[4]) for w in words):
                 strokes, ocr, mode = raster(gray, scale)
                 lines = strokes or lines
                 if not any(ID.fullmatch(w[4]) for w in words):
                     words = ocr
+            vector = [] if mode == "Text page" else match(lines, words)
+            if len(words) > 100 and len(lines) < len(words) // 2:
+                vector = [
+                    r
+                    for r in vector
+                    if r["wire"] and (WIRE.match(r["wire"]) or len(r["path"]) > 2)
+                ]
+            # Vector source for deep zoom on large drawings. Keep raster fallback.
+            if (
+                doc.is_pdf
+                and not page.get_images()
+                and max(width, height) > 1000
+                and lines
+            ):
+                svg = page.get_svg_image(text_as_path=True).encode()
+                if len(svg) < 5000000:
+                    image = "svg:" + base64.b64encode(svg).decode()
             pages.append(
                 dict(
                     width=width,
                     height=height,
                     image=image,
                     mode=mode,
-                    rows=match(lines, words),
+                    rows=native + vector,
                 )
             )
+        for n, result in zip(numbers, pages):
+            result["number"] = n
         return pages

@@ -52,3 +52,23 @@ Use the GitHub tag selector to view its files or download the source archive. In
 Run python -m unittest -v. All eight tests passed, including a cover page, separate circles and overlapping circles in both PDF and PNG. For the browser check, select Wiring and upload the generated training PDF. Verify seven traces on each page. Tap W-203 and save. Select Venn circles and upload an image of two overlapping circles. Check for one highlighted pair. Open the saved review and verify 14 restored rows and a highlighted route.
 
 This sequence passed in Chromium at widths of 375 and 1366 pixels using touch emulation and requests routed to the preview listener with the configured origin. Physical phones and the external sign-in flow were not tested. A request without the required headers returned 403.
+
+## v0.3.0 • Embedded diagram extraction
+
+1. Reproduced missing diagrams on a mixed text and image page. Extract PDF image objects at source resolution before choosing the existing vector or page OCR fallback.
+2. Estimate character height, group glyphs, run batched OCR and use label colors, aligned terminals, nearby connector headings and supported horizontal and vertical stroke runs. Check dashed runs for continuity. Consult unambiguous text variants from the document for likely OCR confusions. Verify suggestions manually.
+3. Transform paths and boxes back to page coordinates. Show panel index and generated grid in CSV and UI. Open the first matched page. Large vector-only sheets can use SVG for zoom under the payload cap.
+4. Nine unit tests passed including A3 and 9000-point wide sheets. The public example returned 18 complete candidates and one unresolved lead across two panels. Chromium testing at 375 and 1366 pixels included row selection and CSV export. Desktop checks also covered a fresh upload and deep zoom.
+5. The panel detector assumes horizontal color-tagged labels and aligned pins. Limits include 24 megapixels per embedded image, 700 grouped labels per OCR panel and 300 wire anchors. Larger or denser images can fall back to page OCR. Diagonal runs, unlabeled conductors, rotated raster text, branches and multiple drawing conventions still need review.
+
+## v0.3.0 • Page selection and continuity
+
+1. Inventory generates previews from the whole file, indexes embedded PDF text and estimates likely sheets from captions, label patterns and line density. Both inventory and trace requests transmit the whole file in cloud mode. The analyzer limits OCR, vocabulary lookup and route extraction to checked page numbers. Single images and single-page files proceed immediately.
+2. Choose Find wiring diagrams or Whole document. The search filter only changes displayed cards. Clear all before selecting individual results. The original sheet numbers are retained independently of the internal page index.
+3. Group checked pages together or enter a shared group name on related sheets. Leave different revisions separate. Cross-page suggestions compare wire and terminal IDs within each group. Review weak matches manually. A candidate end-to-end route requires a nonbranching chain with exact normalized wire and terminal matches and a single segment per participating page. Unlabeled off-sheet arrows and branches are not inferred.
+4. Tap a matching trace to jump to its page. Manual links use stable row IDs and are stored in both directions. Export CSV for the review table and Save review for a reopenable copy. Keep files private.
+5. Twelve unit tests passed. Chromium at 375 and 1366 pixels verified search, selection, linking 2 to 4, candidate route display, navigation, manual links, CSV output and JSON restore. Selecting page 9 alone on the public example produced 19 rows. Suggestions included false positives. External authentication and physical devices remain untested.
+
+### Release validation
+
+The local release passed 12 unit tests. Chromium checks at 390 and 1380 pixels covered the synthetic demo, selecting nonconsecutive pages, navigating the shared terminal, CSV export and restoring a saved review. Only synthetic examples are bundled. The temporary preview's external sample loader was removed from the release. No physical phone or restricted drawings were used.

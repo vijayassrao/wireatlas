@@ -6,8 +6,9 @@ import os
 import secrets
 from urllib.parse import urlsplit
 from pathlib import Path
-from sample import sample
+from sample import sample, split_example
 from tracing import analyze
+from inventory import inventory
 
 HOST = "127.0.0.1:8765"
 PREVIEW = os.getenv("WIREATLAS_PREVIEW", "").rstrip("/")
@@ -32,6 +33,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path == "/split.pdf":
+            return self.reply(split_example(), "application/pdf")
         if (not PREVIEW and self.headers.get("Host") != HOST) or urlsplit(
             self.path
         ).path != "/":
@@ -49,7 +52,7 @@ class Handler(BaseHTTPRequestHandler):
             (not PREVIEW and self.headers.get("Host") != HOST)
             or self.headers.get("Origin") != (PREVIEW or "http://" + HOST)
             or self.headers.get("X-WireAtlas") != KEY
-            or self.path not in ("/sample", "/trace", "/venn")
+            or self.path not in ("/sample", "/trace", "/venn", "/inventory")
         ):
             return self.send_error(403)
         try:
@@ -61,7 +64,12 @@ class Handler(BaseHTTPRequestHandler):
                 (b"%PDF-", b"\x89PNG", b"\xff\xd8", b"II*\0", b"MM\0*")
             ):
                 return self.reply(b"{}", status=415)
-            result = json.dumps(analyze(raw, venn=self.path == "/venn")).encode()
+            if self.path == "/inventory":
+                return self.reply(json.dumps(inventory(raw)).encode())
+            selection = json.loads(self.headers.get("X-Pages", "null"))
+            result = json.dumps(
+                analyze(raw, venn=self.path == "/venn", selected=selection)
+            ).encode()
         except Exception:
             return self.reply(b"{}", status=422)
         self.reply(result)
