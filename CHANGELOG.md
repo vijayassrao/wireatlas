@@ -1,5 +1,13 @@
 # WireAtlas changelog
 
+## v0.4.0
+
+- Learn the main controls with a five-step tour that leaves the current review open.
+- Open Help or press **?** to search 17 articles in six categories. The same instructions are available in the [public guide](https://github.com/vijayassrao/wireatlas/blob/v0.4.0/docs/GUIDE.md).
+- Open specific answers from page selection, editing, manual tracing and empty search results.
+
+Save your review, update the full project folder and restart the local server. Keep docs/GUIDE.md with the application. No new packages or review format changes are required.
+
 ## v0.3.0
 
 - Search PDF text, preview sheets and choose which pages to trace. Original page numbers stay visible.

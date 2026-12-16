@@ -425,6 +425,176 @@
         font-size: 13px;
       }
     }
+    #helpCenter {
+      width: min(690px, 96vw);
+      max-width: 96vw;
+      max-height: 91dvh;
+      padding: 0;
+      line-height: 1.5;
+    }
+    #helpCenter[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    #helpCenter [hidden],
+    #tourBar[hidden] {
+      display: none;
+    }
+    .helpBody {
+      overflow: auto;
+      padding: 16px 22px;
+      overscroll-behavior: contain;
+    }
+    .helpHead,
+    #welcome,
+    .tourButtons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .helpHead {
+      padding: 14px 22px;
+      background: #11283d;
+      color: white;
+    }
+    .helpHead small {
+      font-weight: bold;
+      color: #7be1c7;
+      letter-spacing: 1.6px;
+      font-size: 10px;
+    }
+    .helpHead h2 {
+      font-size: 22px;
+    }
+    #closeHelp {
+      color: #183248;
+    }
+    #helpSearch {
+      font-size: 16px;
+      padding: 12px;
+      margin: 0 0 14px;
+    }
+    #welcome {
+      background: #e1f5ef;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      color: #124d44;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    #topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #topics button {
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 24px;
+    }
+    #topics button[aria-pressed="true"] {
+      background: #17334c;
+      color: white;
+    }
+    #found {
+      color: #496171;
+      font-size: 13px;
+    }
+    #answers details {
+      border-top: 1px solid #dee6ec;
+    }
+    #answers summary {
+      padding: 14px 0;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #answers details[open] summary {
+      color: #006e60;
+    }
+    #answers p,
+    #answers ol {
+      margin: 0 0 14px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    #answers ol {
+      padding-left: 22px;
+    }
+    #answers li {
+      margin-bottom: 8px;
+    }
+    #tourBar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 460px);
+      padding: 16px;
+      max-height: 45dvh;
+      overflow: auto;
+      background: white;
+      box-shadow: 0 4px 30px #0c223544;
+      z-index: 10;
+      border-radius: 12px;
+      border: 2px solid #087968;
+    }
+    #tourTitle {
+      color: #056355;
+    }
+    #tourText {
+      line-height: 1.45;
+      margin: 8px 0 12px;
+    }
+    .tourFocus {
+      outline: 3px solid #00a990;
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+    body.touring {
+      padding-bottom: 50dvh;
+    }
+    #learn {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px 3%;
+      background: #e2f4f0;
+      color: #14574e;
+    }
+    #learn button {
+      padding: 6px 10px;
+    }
+    .contextHelp {
+      font-size: 13px;
+      padding: 6px 9px;
+    }
+    @media (max-width: 600px) {
+      .helpBody,
+      .helpHead {
+        padding: 12px;
+      }
+      #learn {
+        font-size: 13px;
+      }
+      #helpBtn {
+        margin-left: auto;
+      }
+      #tourBar {
+        padding: 10px;
+      }
+      #takeTour {
+        width: 100%;
+      }
+      #topics button {
+        font-size: 12px;
+      }
+    }
+
+    #learn[hidden] {
+      display: none;
+    }
   </style>
   <header>
     <svg
@@ -440,6 +610,7 @@
       <circle cx="28" cy="24" r="2" /></svg
     ><strong>WireAtlas · Beta</strong
     ><small class="push" id="locationLabel">● &nbsp; Local processing</small
+    ><button id="helpBtn" data-help="" aria-haspopup="dialog">? Help</button
     ><button id="demo">Sample</button
     ><button id="split">Try linked pages</button
     ><select id="kind" aria-label="Diagram type">
@@ -456,6 +627,13 @@
   <div id="notice" hidden>
     Cloud preview · Upload only non-confidential test files. Analysis runs on
     the cloud computer.
+  </div>
+  <div id="learn">
+    <b>New to WireAtlas?</b><button id="quickTour">Take a tour</button
+    ><button data-help="first wire">First wire guide</button
+    ><button id="dismissLearn" class="push" aria-label="Dismiss introduction">
+      ×
+    </button>
   </div>
   <main>
     <p id="message" role="status"></p>
@@ -496,6 +674,9 @@
           </table>
           <p id="empty" hidden style="padding: 12px">
             No matches. Clear your search or draw a trace on the sheet.
+            <button class="contextHelp" data-help="missing wires">
+              Troubleshoot
+            </button>
           </p>
         </div>
         <footer>
@@ -526,7 +707,9 @@
         <div id="links" hidden></div>
         <div id="drawHint" hidden>
           Click the start, bends and end. Drag to pan.
-          <button id="undo">Undo</button> <button id="finish">Finish</button>
+          <button class="contextHelp" data-help="draw a missed">
+            Tracing help</button
+          ><button id="undo">Undo</button> <button id="finish">Finish</button>
         </div>
       </section>
     </div>
@@ -535,8 +718,55 @@
       traces. Keep the file private.</small
     >
   </main>
+  <dialog id="helpCenter" aria-labelledby="helpTitle">
+    <div class="helpHead">
+      <div>
+        <small>WIREATLAS</small>
+        <h2 id="helpTitle">Help Center</h2>
+      </div>
+      <button id="closeHelp" class="push">Close</button>
+    </div>
+    <div class="helpBody">
+      <input
+        id="helpSearch"
+        type="search"
+        placeholder="Search help, e.g. missing wires"
+        aria-label="Search help"
+      />
+      <div id="welcome">
+        <div>
+          <b>New to WireAtlas?</b><br />Explore the controls in five steps.
+        </div>
+        <button class="primary" id="takeTour">Start tour</button>
+      </div>
+      <div id="topics" role="group" aria-label="Filter articles"></div>
+      <p role="status" id="found"></p>
+      <div id="answers"></div>
+      <button id="clearHelp" hidden>Show all articles</button>
+      <p>
+        <small
+          >Help searches stay in this browser. Check every trace against the
+          original drawing.</small
+        >
+      </p>
+    </div>
+  </dialog>
+  <div id="tourBar" hidden role="region" aria-label="Guided tour">
+    <div aria-live="polite">
+      <b id="tourTitle"></b>
+      <p id="tourText"></p>
+    </div>
+    <div class="tourButtons">
+      <button id="exitTour">End tour</button
+      ><button class="push" id="previousStep">Back</button
+      ><button id="nextStep" class="primary">Next</button>
+    </div>
+  </div>
   <dialog id="picker" aria-labelledby="pickTitle">
     <h2 id="pickTitle">Choose pages to trace</h2>
+    <button type="button" class="contextHelp" data-help="select only">
+      Help choosing pages
+    </button>
     <p id="pickDesc">
       Suggestions use page previews and searchable text. Review the selection
       before tracing.
@@ -569,6 +799,9 @@
   <dialog id="editor">
     <form id="form">
       <h2>Connection details</h2>
+      <button class="contextHelp" type="button" data-help="correct or delete">
+        Editing help
+      </button>
       <p></p>
       <label>Trace ID<input id="wire" maxlength="80" /></label
       ><label>From<input required id="src" maxlength="80" /></label
@@ -1463,6 +1696,195 @@
       if (e.target.files.length) load(e.target.files[0]);
       e.target.value = "";
     };
+    // The GitHub guide is also the local article source. Render only the
+    // headings, steps and inline emphasis used by this guide, as text nodes.
+    const guide = "__GUIDE_TEXT__";
+    const articles = [];
+    let category = "";
+    for (const line of guide.split("\n")) {
+      if (line.startsWith("## ")) category = line.slice(3);
+      else if (line.startsWith("### "))
+        articles.push({ category, title: line.slice(4), lines: [] });
+      else if (line.trim() && articles.length) articles.at(-1).lines.push(line);
+    }
+    const help = $("helpCenter"),
+      query = $("helpSearch");
+    let topic = "All";
+    function drawAnswers(openTitle) {
+      const terms = query.value.toLowerCase().trim().split(/\s+/);
+      const answers = $("answers");
+      answers.replaceChildren();
+      for (const item of articles) {
+        if (openTitle && item.title !== openTitle) continue;
+        if (topic !== "All" && topic !== item.category) continue;
+        const content = [item.category, item.title, ...item.lines]
+          .join(" ")
+          .toLowerCase();
+        if (!terms.every((t) => content.includes(t))) continue;
+        const details = document.createElement("details"),
+          title = document.createElement("summary");
+        title.textContent = item.title;
+        details.append(title);
+        let list = null;
+        for (const line of item.lines) {
+          const step = /^\d+\. /.test(line);
+          if (step && !list) {
+            list = document.createElement("ol");
+            details.append(list);
+          }
+          if (!step) list = null;
+          const block = document.createElement(step ? "li" : "p");
+          line
+            .replace(/^\d+\. /, "")
+            .split("**")
+            .forEach((part, i) => {
+              if (i % 2) {
+                const b = document.createElement("b");
+                b.textContent = part;
+                block.append(b);
+              } else block.append(part);
+            });
+          (list || details).append(block);
+        }
+        details.open = item.title === openTitle;
+        answers.append(details);
+      }
+      const count = answers.children.length;
+      $("found").textContent = count
+        ? count + (count === 1 ? " article" : " articles")
+        : "No matching articles. Try one word such as OCR, pages or CSV.";
+      $("clearHelp").hidden = !!count && !openTitle;
+      for (const btn of $("topics").children)
+        btn.setAttribute("aria-pressed", btn.textContent === topic);
+      if (count === 1) answers.firstChild.open = true;
+    }
+    function filterHelp(name) {
+      topic = name;
+      query.value = "";
+      drawAnswers();
+    }
+    for (const name of new Set(["All", ...articles.map((a) => a.category)])) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = () => filterHelp(name);
+      $("topics").append(b);
+    }
+    query.oninput = () => {
+      topic = "All";
+      drawAnswers();
+    };
+    $("clearHelp").onclick = () => filterHelp("All");
+    $("closeHelp").onclick = () => help.close();
+    function openHelp(keyword = "") {
+      if (help.open) return;
+      if (!$("tourBar").hidden) endTour();
+      $("welcome").hidden =
+        Boolean(document.querySelector("dialog[open]")) || busy;
+      topic = "All";
+      const article =
+        keyword &&
+        articles.find((a) => a.title.toLowerCase().includes(keyword));
+      query.value = article ? "" : keyword;
+      drawAnswers(article?.title);
+      help.showModal();
+      help.querySelector(".helpBody").scrollTop = 0;
+      $("closeHelp").focus();
+    }
+    for (const b of document.querySelectorAll("[data-help]"))
+      b.onclick = () => openHelp(b.dataset.help);
+    const steps = [
+      [
+        "#openFile",
+        "Start with a drawing",
+        "Use the sample already on screen, or choose Wiring and upload a trusted file. For multiple pages, check the thumbnails before choosing Trace selected.",
+      ],
+      [
+        "#search",
+        "Find a wire",
+        "In the training sample, enter W-102 in Connections. Select the row to see its path. Clear the search to see every row again.",
+      ],
+      [
+        "#page",
+        "Read the sheet",
+        "Use + and − to zoom and drag to pan. Fit shows the whole sheet. Grid shows the generated cells. Select a row and use Locate to center it.",
+      ],
+      [
+        "#add",
+        "Check the result",
+        "Compare both endpoints with the drawing. Edit corrects labels. To add a missing path, choose + Trace, tap the start, bends and end, then Finish and Save.",
+      ],
+      [
+        "#save",
+        "Keep your work",
+        "Save review downloads the analyzed pages and finished traces as JSON. Open review restores them. Export CSV saves only the filtered table.",
+      ],
+    ];
+    let stepIndex = 0;
+    function showStep(i) {
+      stepIndex = i;
+      const [selector, title, text] = steps[i];
+      const target = document.querySelector(selector);
+      document.querySelector(".tourFocus")?.classList.remove("tourFocus");
+      target.classList.add("tourFocus");
+      $("tourTitle").textContent = i + 1 + " / " + steps.length + " · " + title;
+      $("tourText").textContent = text;
+      $("previousStep").disabled = i === 0;
+      $("nextStep").textContent = i === steps.length - 1 ? "Done" : "Next";
+      $("tourBar").hidden = false;
+      document.body.classList.add("touring");
+      $("nextStep").focus({ preventScroll: true });
+      const rect = target.getBoundingClientRect();
+      window.scrollBy(
+        0,
+        rect.top +
+          rect.height / 2 -
+          $("tourBar").getBoundingClientRect().top / 2,
+      );
+    }
+    function endTour() {
+      document.querySelector(".tourFocus")?.classList.remove("tourFocus");
+      document.body.classList.remove("touring");
+      $("tourBar").hidden = true;
+      $("helpBtn").focus({ preventScroll: true });
+    }
+    $("previousStep").onclick = () => showStep(stepIndex - 1);
+    $("nextStep").onclick = () =>
+      stepIndex === steps.length - 1 ? endTour() : showStep(stepIndex + 1);
+    $("exitTour").onclick = endTour;
+    $("takeTour").onclick = () => {
+      help.close();
+      showStep(0);
+    };
+    $("quickTour").onclick = () => showStep(0);
+    $("dismissLearn").onclick = () => {
+      $("learn").hidden = true;
+      try {
+        localStorage.setItem("wireatlas.hideIntro", "yes");
+      } catch {}
+    };
+    try {
+      if (localStorage.getItem("wireatlas.hideIntro") === "yes")
+        $("learn").hidden = true;
+    } catch {}
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "Escape" &&
+        !document.querySelector("dialog[open]") &&
+        !$("tourBar").hidden
+      )
+        endTour();
+      if (
+        e.key === "?" &&
+        !e.target.closest("input,textarea,select,[contenteditable]") &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey
+      ) {
+        e.preventDefault();
+        openHelp();
+      }
+    });
+
     load();
   </script>
 </html>

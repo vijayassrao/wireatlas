@@ -72,3 +72,11 @@ This sequence passed in Chromium at widths of 375 and 1366 pixels using touch em
 ### Release validation
 
 The local release passed 12 unit tests. Chromium checks at 390 and 1380 pixels covered the synthetic demo, selecting nonconsecutive pages, navigating the shared terminal, CSV export and restoring a saved review. Only synthetic examples are bundled. The temporary preview's external sample loader was removed from the release. No physical phone or restricted drawings were used.
+
+## v0.4.0 • Guided navigation and Help Center
+
+1. Keep the in-app answers and GitHub guide together in docs/GUIDE.md. The server embeds its text in the page. The browser renders category headings, article titles, paragraphs, numbered steps and bold labels. Search runs locally in the browser.
+2. Test a new session with the synthetic sample. Start the tour, search W-102, select it and finish. Verify the selected row and search survive. Dismiss the introductory banner and use Help to restart. Only the banner preference is stored in local storage.
+3. Search for missing wires and try a nonexistent term. Use Show all articles to recover. Open editing help from an unsaved edit, close it with Escape and verify the edited text remains. Repeat in the page picker with two checked pages.
+4. All 15 unit tests passed. Chromium at 390 and 1380 pixels passed the walkthrough, help search, no-results recovery, contextual help, keyboard access, linked sheets, CSV export and review restore checks. Physical devices and external sign-in were not tested.
+5. When changing a control, update the guide and tour together. Run python -m unittest -v to verify the embedded guide, unique shortcut targets and tour controls. Use only synthetic examples for documentation images.

@@ -19,6 +19,19 @@ if PREVIEW and (
 KEY = secrets.token_hex(24) if PREVIEW else "local"
 
 
+def render_index():
+    root = Path(__file__).parent
+    guide = (root / "docs" / "GUIDE.md").read_text(encoding="utf-8")
+    encoded = json.dumps(guide).replace("<", r"\u003c")
+    return (
+        (root / "index.html")
+        .read_text(encoding="utf-8")
+        .replace("__REQUEST_KEY__", KEY)
+        .replace('"__GUIDE_TEXT__"', encoded)
+        .encode()
+    )
+
+
 class Handler(BaseHTTPRequestHandler):
     def reply(self, body, mime="application/json", status=200):
         self.send_response(status)
@@ -40,10 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         ).path != "/":
             return self.send_error(404)
         self.reply(
-            Path(__file__)
-            .with_name("index.html")
-            .read_bytes()
-            .replace(b"__REQUEST_KEY__", KEY.encode()),
+            render_index(),
             "text/html; charset=utf-8",
         )
 

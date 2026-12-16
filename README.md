@@ -2,6 +2,8 @@
 
 A diagram review tool that turns labeled wiring diagrams into a searchable connection table. Select a row to highlight the route and its reference labels on the original sheet. The included two-page drawing is entirely synthetic.
 
+**New here?** [Read the user guide](docs/GUIDE.md) or [see the mobile Help Center](docs/help-mobile.png). In WireAtlas, choose **Take a tour** or open **Help** to search for an answer. Press **?** outside a text field to open help and **Escape** to return.
+
 ![WireAtlas highlights the selected connection on a synthetic lighting panel](docs/overview.png)
 
 **Try the cross-page demo** after starting the app. Choose **Try linked pages**, then **Find wiring diagrams**. Group pages 2 and 4 as one diagram and choose **Trace selected**. Select W-501 to follow the suggested route from J101 through X301 to P401.
@@ -53,7 +55,7 @@ Run `python -m unittest -v` for synthetic regression tests. Run `python sample.p
 
 ## Versions and project records
 
-Current version **v0.3.0**. See the [changelog](CHANGELOG.md) for version-specific updates and [project notes](docs/PROJECT.md) for design decisions, reproducible checks, known gaps and instructions for opening older versions. The [maintenance checklist](AGENTS.md) covers future updates.
+Current version **v0.4.0**. See the [changelog](CHANGELOG.md) for version-specific updates and [project notes](docs/PROJECT.md) for design decisions, reproducible checks, known gaps and instructions for opening older versions. The [maintenance checklist](AGENTS.md) covers future updates.
 
 ## Select pages and group diagrams
 
