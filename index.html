@@ -236,6 +236,67 @@
         display: none;
       }
     }
+
+    #notice {
+      background: #fff3ce;
+      padding: 10px 3%;
+      line-height: 1.4;
+    }
+    header select {
+      color: #123;
+    }
+    @media (max-width: 600px) {
+      header {
+        padding: 10px;
+        gap: 6px;
+      }
+      #demo {
+        margin-left: auto;
+      }
+      #kind {
+        flex: 1;
+      }
+      #openFile {
+        flex: 1;
+      }
+      .bar,
+      footer {
+        padding: 9px;
+        gap: 6px;
+      }
+      button,
+      select {
+        padding: 9px;
+      }
+      #info {
+        width: 100%;
+      }
+      #view {
+        height: 36vh;
+      }
+      main {
+        margin: 12px 2%;
+      }
+      .tools {
+        margin-bottom: 10px;
+      }
+      #list {
+        height: 240px;
+      }
+      input {
+        font-size: 16px;
+      }
+      #mode {
+        font-size: 11px;
+      }
+      #name {
+        width: 100%;
+        font-size: 17px;
+      }
+      #summary {
+        width: 100%;
+      }
+    }
   </style>
   <header>
     <svg
@@ -250,21 +311,32 @@
       <circle cx="4" cy="8" r="2" />
       <circle cx="28" cy="24" r="2" /></svg
     ><strong>WireAtlas</strong
-    ><small class="push">● &nbsp; Local processing</small
+    ><small class="push" id="locationLabel">● &nbsp; Local processing</small
     ><button id="demo">Sample</button
-    ><button id="openFile" class="primary">↑ &nbsp; Open drawing</button
+    ><select id="kind" aria-label="Diagram type">
+      <option value="trace">Wiring</option>
+      <option value="venn">Venn circles</option></select
+    ><button id="openFile" class="primary">↑ &nbsp; Upload PDF / image</button
     ><input
       hidden
       type="file"
       id="file"
-      accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff"
+      accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/png,image/jpeg,image/tiff"
     />
   </header>
+  <div id="notice" hidden>
+    Cloud preview · Upload only non-confidential test files. Analysis runs on
+    the cloud computer.
+  </div>
   <main>
+    <p id="message" role="status"></p>
     <div class="tools">
       <h1 id="name">Loading sample…</h1>
       <small id="summary"></small
-      ><button class="push" id="exportCsv">↓ &nbsp; Export CSV</button>
+      ><button id="save" class="push" disabled>Save review</button>
+      <button id="restore">Open review</button
+      ><input hidden type="file" id="saved" accept=".json,application/json" />
+      <button id="exportCsv">↓ &nbsp; Export CSV</button>
     </div>
     <div class="panels">
       <aside>
@@ -283,7 +355,7 @@
           <table>
             <thead>
               <tr>
-                <th>Wire ID</th>
+                <th>Trace ID</th>
                 <th>From</th>
                 <th>To</th>
                 <th>Pg</th>
@@ -327,17 +399,16 @@
         </div>
       </section>
     </div>
-    <p id="message" role="status"></p>
     <small
-      >Drag to pan · Scroll to zoom · Export before closing or changing
-      documents. Edits stay in this tab.</small
+      >Drag to pan · Use + and − to zoom · Save review includes page images and
+      traces. Keep the file private.</small
     >
   </main>
   <dialog id="editor">
     <form id="form">
       <h2>Connection details</h2>
       <p></p>
-      <label>Wire ID<input id="wire" maxlength="80" /></label
+      <label>Trace ID<input id="wire" maxlength="80" /></label
       ><label>From<input required id="src" maxlength="80" /></label
       ><label>To<input required id="dst" maxlength="80" /></label
       ><label>Printed zones (optional)<input id="zone" maxlength="80" /></label>
@@ -350,6 +421,10 @@
     const $ = (id) => document.getElementById(id),
       view = $("view"),
       sheet = $("sheet");
+    const key = "__REQUEST_KEY__",
+      cloud = key !== "local";
+    $("notice").hidden = !cloud;
+    if (cloud) $("locationLabel").textContent = "Cloud preview";
     let pages = [],
       rows = [],
       selected,
@@ -389,6 +464,12 @@
       );
     }
     function table() {
+      const counts = pages.map(() => 0);
+      for (const r of rows) counts[r.pg]++;
+      Array.from($("page").options).forEach(
+        (opt, i) =>
+          (opt.textContent = "Page " + (i + 1) + " · " + counts[i] + " traces"),
+      );
       const body = document.querySelector("tbody");
       body.replaceChildren();
       let matches = visible();
@@ -482,6 +563,22 @@
           stroke: "#dc8500",
           "vector-effect": "non-scaling-stroke",
         });
+      if (selected?.circles) {
+        selected.circles.forEach(([cx, cy, r], i) => {
+          const color = i ? "#c54900" : "#007a8b";
+          shape("circle", {
+            cx,
+            cy,
+            r,
+            stroke: color,
+            fill: color,
+            "fill-opacity": 0.18,
+            "stroke-width": 3,
+            "vector-effect": "non-scaling-stroke",
+          });
+        });
+        return;
+      }
       for (let [stroke, width] of [
         ["#00bc9470", 11],
         ["#007b69", 3],
@@ -655,7 +752,7 @@
         '"';
       let data = [
         [
-          "Wire",
+          "Trace ID",
           "From",
           "To",
           "Page",
@@ -682,32 +779,124 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
-    async function load(file) {
+    $("save").onclick = () => {
+      const doc = {
+        version: 1,
+        name: $("name").textContent,
+        pages: pages.map((p, i) => ({
+          ...p,
+          rows: rows.filter((r) => r.pg === i),
+        })),
+      };
+      const a = document.createElement("a");
+      a.download = "wireatlas-review.json";
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(doc)], { type: "application/json" }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    };
+    $("restore").onclick = () => $("saved").click();
+    $("saved").onchange = (e) => {
+      const file = e.target.files[0];
+      if (file) load(file, true);
+      e.target.value = "";
+    };
+    function validReview(doc) {
+      const list = (a, n) =>
+        Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+      return (
+        doc.version === 1 &&
+        typeof doc.name === "string" &&
+        Array.isArray(doc.pages) &&
+        doc.pages.length > 0 &&
+        doc.pages.length <= 80 &&
+        doc.pages.every(
+          (p) =>
+            [p.width, p.height].every((n) => Number.isFinite(n) && n > 0) &&
+            typeof p.mode === "string" &&
+            typeof p.image === "string" &&
+            p.image.startsWith("iVBOR") &&
+            Array.isArray(p.rows) &&
+            p.rows.every(
+              (r) =>
+                ["wire", "src", "dst", "zone", "method"].every(
+                  (k) => typeof (r[k] ?? "") === "string",
+                ) &&
+                Array.isArray(r.path) &&
+                r.path.length >= 2 &&
+                r.path.length <= 30000 &&
+                r.path.every((pt) => list(pt, 2)) &&
+                (!r.boxes ||
+                  (Array.isArray(r.boxes) &&
+                    r.boxes.every((b) => list(b, 4)))) &&
+                (!r.circles ||
+                  (Array.isArray(r.circles) &&
+                    r.circles.length === 2 &&
+                    r.circles.every((c) => list(c, 3) && c[2] > 0))),
+            ),
+        )
+      );
+    }
+    async function load(file, restore = false) {
       if (
         busy ||
         ((dirty || draft) &&
           !confirm("Discard current work and open another drawing?"))
       )
         return;
+      if (file && !restore && file.size > 50 * 1024 ** 2) {
+        $("message").textContent =
+          "File exceeds 50 MiB. Split the document and retry.";
+        return;
+      }
+      if (
+        file &&
+        !restore &&
+        cloud &&
+        !confirm(
+          "This file will be sent to the cloud preview for analysis. Only use non-confidential documents. Continue?",
+        )
+      )
+        return;
       busy = true;
+      $("save").disabled =
+        $("openFile").disabled =
+        $("restore").disabled =
+        $("demo").disabled =
+          true;
       $("message").textContent = "Reading pages and tracing lines…";
       document.querySelector(".panels").inert = true;
       try {
-        let res = await fetch(file ? "/trace" : "/sample", {
-          method: "POST",
-          headers: { "X-WireAtlas": "local" },
-          body: file || null,
-        });
-        if (!res.ok) throw Error();
-        pages = await res.json();
+        let title = file?.name || "Training panels.pdf";
+        if (restore) {
+          const doc = JSON.parse(await file.text());
+          if (!validReview(doc)) throw Error();
+          pages = doc.pages;
+          title = doc.name;
+        } else {
+          const res = await fetch(file ? "/" + $("kind").value : "/sample", {
+            method: "POST",
+            headers: {
+              "X-WireAtlas": key,
+              "Content-Type": "application/octet-stream",
+            },
+            body: file || null,
+          });
+          if (!res.ok) throw Error();
+          const result = await res.json();
+          if (!Array.isArray(result) || !result.length) throw Error();
+          pages = result;
+        }
+        $("kind").value = pages[0].mode === "Venn circles" ? "venn" : "trace";
         rows = pages.flatMap((p, pg) =>
-          p.rows.map((r) => ({ ...r, pg, method: p.mode })),
+          p.rows.map((r) => ({ ...r, pg, method: r.method || p.mode })),
         );
-        $("name").textContent = file?.name || "Training panels.pdf";
+        $("name").textContent = title;
         $("summary").textContent =
           pages.length +
           " page(s) · " +
-          (file ? "Local file" : "Synthetic sample");
+          (restore ? "Saved review" : file ? "Analyzed" : "Synthetic sample");
         $("page").replaceChildren(
           ...pages.map((p, i) => new Option("Page " + (i + 1), i)),
         );
@@ -716,7 +905,7 @@
         draft = null;
         delete sheet.dataset.page;
         $("search").value = "";
-        select(rows[0]);
+        select(rows.find((r) => r.pg === 0));
         $("message").textContent =
           "Review required · " +
           rows.length +
@@ -726,10 +915,16 @@
             : "") +
           "For document review only.";
       } catch {
-        $("message").textContent =
-          "Unable to open. Use an unlocked PDF, PNG, JPEG or TIFF up to 50 MB and 80 pages with the local server running.";
+        $("message").textContent = restore
+          ? "Unable to read this review. Choose a WireAtlas review JSON file."
+          : "Could not analyze file. Try an unlocked PDF, PNG, JPEG or TIFF up to 50 MiB and 80 pages, or split large scans.";
       } finally {
         busy = false;
+        $("openFile").disabled =
+          $("restore").disabled =
+          $("demo").disabled =
+            false;
+        $("save").disabled = !pages.length;
         document.querySelector(".panels").inert = false;
       }
     }

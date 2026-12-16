@@ -6,3 +6,5 @@ __pycache__/
 *.tif*
 *.csv
 .env
+
+wireatlas-review*.json

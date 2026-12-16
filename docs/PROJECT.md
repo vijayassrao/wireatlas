@@ -39,3 +39,16 @@ The flattened first page yielded four of seven routes in the initial test. OCR r
 ### Retrieve an earlier version
 
 Use the GitHub tag selector to view its files or download the source archive. In a local clone, run `git worktree add --detach ../wireatlas-v0.1.0 v0.1.0` to inspect the first version in a separate folder without changing current work. Substitute the desired tag and a fresh folder for other versions.
+
+## v0.2.0 • Upload preview and review files
+
+1. The sample-only preview omitted file selection. The new preview uses the same analyzer as the default local server. Set WIREATLAS_PREVIEW to the exact HTTPS origin only inside an owner-authenticated ChatGPT preview on port 3000. This mode binds all interfaces and depends on the platform for authentication. Never expose the server on an unprotected network. Leave the variable unset for local use.
+2. File selection uses a separate confirmation in cloud mode. The server checks the request origin, a page key, file signatures and limits. The preview processes bytes in memory. Processing time and proxy limits may require splitting large PDFs. Results appear after all pages finish.
+3. Wiring keeps the original matching logic. Venn mode detects circles with OpenCV and tests center distances against the sum and difference of radii. It considers up to 64 circles per sheet. Overlapping pairs get two colored outlines. Assigned numbers are local to each sheet.
+4. Save review serializes rendered pages and completed rows to a browser download. Only reopen trusted review files. They contain visible document content. In-progress drawing points and zoom positions are excluded. Review files do not contain the original PDF.
+
+### Validation
+
+Run python -m unittest -v. All eight tests passed, including a cover page, separate circles and overlapping circles in both PDF and PNG. For the browser check, select Wiring and upload the generated training PDF. Verify seven traces on each page. Tap W-203 and save. Select Venn circles and upload an image of two overlapping circles. Check for one highlighted pair. Open the saved review and verify 14 restored rows and a highlighted route.
+
+This sequence passed in Chromium at widths of 375 and 1366 pixels using touch emulation and requests routed to the preview listener with the configured origin. Physical phones and the external sign-in flow were not tested. A request without the required headers returned 403.

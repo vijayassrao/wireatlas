@@ -147,7 +147,47 @@ def match(lines, words):
     return sorted(rows, key=lambda r: r["path"][0][1])
 
 
-def analyze(raw):
+def overlaps(gray, scale):
+    """Return pairs of intersecting circular outlines in sheet coordinates."""
+    ratio = min(1, 1100 / max(gray.shape))
+    small = cv2.resize(gray, None, fx=ratio, fy=ratio, interpolation=cv2.INTER_AREA)
+    size = min(small.shape)
+    if size < 32:
+        return []
+    found = cv2.HoughCircles(
+        cv2.GaussianBlur(small, (5, 5), 1.2),
+        cv2.HOUGH_GRADIENT_ALT,
+        1.5,
+        max(10, size / 22),
+        param1=180,
+        param2=0.85,
+        minRadius=max(6, size // 35),
+        maxRadius=size // 2,
+    )
+    if found is None:
+        return []
+    circles = sorted(
+        ([float(v) / (ratio * scale) for v in c] for c in found[0][:64]),
+        key=lambda c: c[0],
+    )
+    rows = []
+    for i, a in enumerate(circles):
+        for j, b in enumerate(circles[:i]):
+            if abs(a[2] - b[2]) < dist(a[:2], b[:2]) < a[2] + b[2]:
+                bounds = [[x + d * r, y + d * r] for x, y, r in (b, a) for d in (-1, 1)]
+                rows.append(
+                    dict(
+                        wire=f"Pair {len(rows)+1}",
+                        src=f"Circle {j+1}",
+                        dst=f"Circle {i+1}",
+                        path=bounds,
+                        circles=[b, a],
+                    )
+                )
+    return rows
+
+
+def analyze(raw, venn=False):
     with pdf.open(stream=raw) as doc:
         if doc.needs_pass or not 1 <= len(doc) <= 80:
             raise ValueError
@@ -166,6 +206,18 @@ def analyze(raw):
                 ),
                 cv2.COLOR_RGB2GRAY,
             )
+            image = base64.b64encode(pix.tobytes("png")).decode()
+            if venn:
+                pages.append(
+                    dict(
+                        width=width,
+                        height=height,
+                        image=image,
+                        mode="Venn circles",
+                        rows=overlaps(gray, scale),
+                    )
+                )
+                continue
             rot = page.rotation_matrix
             words = [
                 (*tuple(pdf.Rect(w[:4]) * rot), w[4]) for w in page.get_text("words")
@@ -183,7 +235,6 @@ def analyze(raw):
                 lines = strokes or lines
                 if not any(ID.fullmatch(w[4]) for w in words):
                     words = ocr
-            image = base64.b64encode(pix.tobytes("png")).decode()
             pages.append(
                 dict(
                     width=width,

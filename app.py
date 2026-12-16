@@ -2,11 +2,20 @@
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import os
+import secrets
+from urllib.parse import urlsplit
 from pathlib import Path
 from sample import sample
 from tracing import analyze
 
 HOST = "127.0.0.1:8765"
+PREVIEW = os.getenv("WIREATLAS_PREVIEW", "").rstrip("/")
+if PREVIEW and (
+    not PREVIEW.startswith("https://") or not PREVIEW.endswith(".chatgpt.site")
+):
+    raise ValueError("Use the authenticated Cloud preview origin")
+KEY = secrets.token_hex(24) if PREVIEW else "local"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -23,19 +32,24 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.headers.get("Host") != HOST or self.path != "/":
+        if (not PREVIEW and self.headers.get("Host") != HOST) or urlsplit(
+            self.path
+        ).path != "/":
             return self.send_error(404)
         self.reply(
-            Path(__file__).with_name("index.html").read_bytes(),
+            Path(__file__)
+            .with_name("index.html")
+            .read_bytes()
+            .replace(b"__REQUEST_KEY__", KEY.encode()),
             "text/html; charset=utf-8",
         )
 
     def do_POST(self):
         if (
-            self.headers.get("Host") != HOST
-            or self.headers.get("Origin") != "http://" + HOST
-            or self.headers.get("X-WireAtlas") != "local"
-            or self.path not in ("/sample", "/trace")
+            (not PREVIEW and self.headers.get("Host") != HOST)
+            or self.headers.get("Origin") != (PREVIEW or "http://" + HOST)
+            or self.headers.get("X-WireAtlas") != KEY
+            or self.path not in ("/sample", "/trace", "/venn")
         ):
             return self.send_error(403)
         try:
@@ -43,12 +57,17 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 <= size <= 50 * 1024**2:
                 return self.send_error(413)
             raw = sample() if self.path == "/sample" else self.rfile.read(size)
-            result = json.dumps(analyze(raw)).encode()
+            if self.path != "/sample" and not raw.startswith(
+                (b"%PDF-", b"\x89PNG", b"\xff\xd8", b"II*\0", b"MM\0*")
+            ):
+                return self.reply(b"{}", status=415)
+            result = json.dumps(analyze(raw, venn=self.path == "/venn")).encode()
         except Exception:
             return self.reply(b"{}", status=422)
         self.reply(result)
 
 
 if __name__ == "__main__":
-    print("Open http://" + HOST, flush=True)
-    HTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+    print("Open", PREVIEW or "http://" + HOST, flush=True)
+    address = ("0.0.0.0", 3000) if PREVIEW else ("127.0.0.1", 8765)
+    HTTPServer(address, Handler).serve_forever()
