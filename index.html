@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>WireAtlas · Connection review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f5f8;
+      color: #172738;
+      font:
+        14px Arial,
+        sans-serif;
+    }
+    header,
+    .bar,
+    footer,
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      background: #102438;
+      color: white;
+      padding: 16px 3%;
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: -0.8px;
+    }
+    small {
+      color: #627385;
+      font-size: 12px;
+    }
+    header small {
+      color: #96e7cf;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      background: white;
+      border: 1px solid #ced7df;
+      border-radius: 7px;
+      padding: 9px 12px;
+      color: inherit;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #008578;
+      color: #007266;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .primary {
+      background: #087968;
+      color: white;
+      border-color: transparent;
+    }
+    .primary:hover {
+      background: #095e54;
+      color: white;
+    }
+    header button {
+      color: #123;
+    }
+    main {
+      margin: 22px 3%;
+    }
+    h1 {
+      font-size: 21px;
+      overflow-wrap: anywhere;
+      margin: 0;
+    }
+    h2 {
+      font-size: 16px;
+      margin: 0;
+    }
+    aside,
+    section,
+    dialog {
+      background: white;
+      border: 1px solid #d6dee5;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .push {
+      margin-left: auto;
+    }
+    .bar {
+      padding: 15px;
+      border-bottom: 1px solid #dce3eb;
+    }
+    .tools {
+      margin: 0 0 18px;
+    }
+    .panels {
+      display: grid;
+      grid-template-columns: minmax(420px, 37%) 1fr;
+      gap: 16px;
+    }
+    #list,
+    #view {
+      height: clamp(410px, 62vh, 1000px);
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font: 13px monospace;
+    }
+    td,
+    th {
+      padding: 15px 9px;
+      border-bottom: 1px solid #e4e9ef;
+      overflow-wrap: anywhere;
+    }
+    th {
+      background: #f6f8fa;
+      color: #566779;
+      position: sticky;
+      top: 0;
+      font: 600 12px Arial;
+    }
+    tbody tr {
+      cursor: pointer;
+    }
+    tbody tr:hover {
+      background: #f6fafb;
+    }
+    .active {
+      box-shadow: inset 4px 0 #008d7a;
+      background: #def5ef;
+      color: #066a5e;
+    }
+    td:first-child {
+      font-weight: bold;
+      padding-left: 15px;
+    }
+    #view {
+      background: #e1e7ed;
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+      overflow: hidden;
+    }
+    #sheet {
+      position: absolute;
+      background: white;
+      box-shadow: 0 4px 15px #20304423;
+      user-select: none;
+    }
+    svg {
+      display: block;
+    }
+    footer {
+      padding: 13px 16px;
+      min-height: 60px;
+      border-top: 1px solid #dee5ec;
+    }
+    #info {
+      font: 600 13px monospace;
+      overflow-wrap: anywhere;
+    }
+    #message {
+      color: #805310;
+      margin: 14px 0;
+      line-height: 1.5;
+    }
+    dialog {
+      padding: 24px;
+      width: 340px;
+    }
+    dialog::backdrop {
+      background: #12203377;
+    }
+    dialog input {
+      width: 100%;
+      margin: 6px 0 16px;
+    }
+    label {
+      display: block;
+    }
+    #search {
+      width: 145px;
+    }
+    #count {
+      background: #e1f3ee;
+      border-radius: 20px;
+      padding: 4px 8px;
+      color: #006d60;
+    }
+    #mode {
+      margin-left: auto;
+    }
+    #drawHint {
+      background: #fff1c9;
+      padding: 12px;
+    }
+    #zoom {
+      min-width: 42px;
+      text-align: center;
+    }
+    @media (max-width: 1050px) {
+      .panels {
+        grid-template-columns: 100%;
+      }
+      section {
+        grid-row: 1;
+      }
+      #view {
+        height: 48vh;
+      }
+      #list {
+        height: 310px;
+      }
+      td,
+      th {
+        padding: 12px 5px;
+      }
+      header small {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="#5be2bd"
+      stroke-width="3"
+    >
+      <path d="M4 8H18V24H28M4 24H11V16M24 16V8H28" />
+      <circle cx="4" cy="8" r="2" />
+      <circle cx="28" cy="24" r="2" /></svg
+    ><strong>WireAtlas</strong
+    ><small class="push">● &nbsp; Local processing</small
+    ><button id="demo">Sample</button
+    ><button id="openFile" class="primary">↑ &nbsp; Open drawing</button
+    ><input
+      hidden
+      type="file"
+      id="file"
+      accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff"
+    />
+  </header>
+  <main>
+    <div class="tools">
+      <h1 id="name">Loading sample…</h1>
+      <small id="summary"></small
+      ><button class="push" id="exportCsv">↓ &nbsp; Export CSV</button>
+    </div>
+    <div class="panels">
+      <aside>
+        <div class="bar">
+          <h2>Connections</h2>
+          <b id="count"></b
+          ><input
+            type="search"
+            id="search"
+            placeholder="Search IDs, zones"
+            aria-label="Search IDs or zones"
+            class="push"
+          />
+        </div>
+        <div id="list">
+          <table>
+            <thead>
+              <tr>
+                <th>Wire ID</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Pg</th>
+                <th>Grid / zone</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p id="empty" hidden style="padding: 12px">
+            No matches. Clear your search or draw a trace on the sheet.
+          </p>
+        </div>
+        <footer>
+          <small
+            >Grid A1–F8 runs from top left to bottom right. Edit a row to use
+            printed zones.</small
+          >
+        </footer>
+      </aside>
+      <section>
+        <div class="bar">
+          <select id="page" aria-label="Page"></select
+          ><small id="mode"></small
+          ><button id="minus" aria-label="Zoom out">−</button
+          ><span id="zoom"></span
+          ><button id="plus" aria-label="Zoom in">+</button
+          ><button id="fit">Fit</button><button id="grid">Grid</button>
+        </div>
+        <div id="view">
+          <svg id="sheet" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <footer>
+          <span id="info"></span
+          ><button id="focusRoute" class="push">Locate</button
+          ><button id="edit">Edit</button
+          ><button id="add" class="primary">+ Trace</button>
+        </footer>
+        <div id="drawHint" hidden>
+          Click the start, bends and end. Drag to pan.
+          <button id="undo">Undo</button> <button id="finish">Finish</button>
+        </div>
+      </section>
+    </div>
+    <p id="message" role="status"></p>
+    <small
+      >Drag to pan · Scroll to zoom · Export before closing or changing
+      documents. Edits stay in this tab.</small
+    >
+  </main>
+  <dialog id="editor">
+    <form id="form">
+      <h2>Connection details</h2>
+      <p></p>
+      <label>Wire ID<input id="wire" maxlength="80" /></label
+      ><label>From<input required id="src" maxlength="80" /></label
+      ><label>To<input required id="dst" maxlength="80" /></label
+      ><label>Printed zones (optional)<input id="zone" maxlength="80" /></label>
+      <button type="button" id="remove">Delete</button>
+      <button type="button" id="cancel">Cancel</button>
+      <button class="primary">Save</button>
+    </form>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      view = $("view"),
+      sheet = $("sheet");
+    let pages = [],
+      rows = [],
+      selected,
+      pg = 0,
+      scale = 1,
+      x = 0,
+      y = 0,
+      grid = false,
+      draft = null,
+      drag,
+      dirty = false,
+      busy = false;
+    const current = () => pages[pg];
+    function cell([u, v], p) {
+      return (
+        "ABCDEF"[Math.min(5, Math.max(0, Math.floor((6 * v) / p.height)))] +
+        (1 + Math.min(7, Math.max(0, Math.floor((8 * u) / p.width))))
+      );
+    }
+    function fields(r) {
+      let a = cell(r.path[0], pages[r.pg]),
+        b = cell(r.path.at(-1), pages[r.pg]);
+      return [
+        r.wire || "?",
+        r.src,
+        r.dst,
+        r.pg + 1,
+        r.zone || (a === b ? a : a + "–" + b),
+      ];
+    }
+    function visible() {
+      return rows.filter((r) =>
+        fields(r)
+          .join(" ")
+          .toLowerCase()
+          .includes($("search").value.trim().toLowerCase()),
+      );
+    }
+    function table() {
+      const body = document.querySelector("tbody");
+      body.replaceChildren();
+      let matches = visible();
+      $("count").textContent = matches.length;
+      $("empty").hidden = !!matches.length;
+      $("exportCsv").disabled = !matches.length;
+      for (const r of matches) {
+        let tr = body.insertRow();
+        tr.tabIndex = 0;
+        if (selected === r) tr.className = "active";
+        for (let val of fields(r)) tr.insertCell().textContent = val;
+        tr.onclick = () => {
+          if (draft) return;
+          select(r, true);
+        };
+        tr.onkeydown = (e) => {
+          if (e.key === "Enter") tr.click();
+        };
+      }
+    }
+    function select(r, focus = false) {
+      selected = r;
+      if (r) pg = r.pg;
+      $("page").value = pg;
+      table();
+      render();
+      fit(focus && r ? r.path : null);
+    }
+    function render() {
+      const p = current();
+      if (!p) return;
+      $("mode").textContent = p.mode;
+      $("info").textContent = draft
+        ? "Drawing route"
+        : selected
+          ? fields(selected).slice(0, 3).join("  /  ")
+          : "Select a connection";
+      $("edit").disabled = $("focusRoute").disabled = !selected || !!draft;
+      $("page").disabled = !!draft;
+      $("add").textContent = draft ? "Cancel trace" : "+ Trace";
+      $("drawHint").hidden = !draft;
+      $("finish").disabled = !draft || draft.length < 2;
+      sheet.setAttribute("viewBox", [0, 0, p.width, p.height].join(" "));
+      function shape(tag, attr) {
+        const el = document.createElementNS(sheet.namespaceURI, tag);
+        for (let k in attr) el.setAttribute(k, attr[k]);
+        sheet.append(el);
+        return el;
+      }
+      if (sheet.dataset.page !== String(pg)) {
+        sheet.replaceChildren();
+        shape("image", {
+          width: p.width,
+          height: p.height,
+          href: "data:image/png;base64," + p.image,
+          preserveAspectRatio: "none",
+        });
+        sheet.dataset.page = pg;
+      }
+      while (sheet.children.length > 1) sheet.lastChild.remove();
+      if (grid)
+        for (let i = 0; i < 8; i++)
+          for (let j = 0; j < 6; j++) {
+            let w = p.width / 8,
+              h = p.height / 6;
+            shape("rect", {
+              x: i * w,
+              y: j * h,
+              width: w,
+              height: h,
+              stroke: "#367ca666",
+              fill: "none",
+              "vector-effect": "non-scaling-stroke",
+            });
+            shape("text", {
+              x: i * w + w * 0.04,
+              y: j * h + h * 0.15,
+              fill: "#3379a2",
+              "font-size": Math.min(w, h) * 0.12,
+            }).textContent = "ABCDEF"[j] + (i + 1);
+          }
+      let path = draft || selected?.path;
+      if (!path?.length) return;
+      for (let [a, b, c, d] of selected?.boxes || [])
+        shape("rect", {
+          x: a - 3,
+          y: b - 2,
+          width: c - a + 6,
+          height: d - b + 4,
+          fill: "#ffc03b66",
+          stroke: "#dc8500",
+          "vector-effect": "non-scaling-stroke",
+        });
+      for (let [stroke, width] of [
+        ["#00bc9470", 11],
+        ["#007b69", 3],
+      ])
+        shape("polyline", {
+          points: path.join(" "),
+          stroke,
+          fill: "none",
+          "stroke-width": width,
+          "vector-effect": "non-scaling-stroke",
+        });
+      for (let [cx, cy] of [path[0], path.at(-1)])
+        shape("circle", {
+          cx,
+          cy,
+          r: 5 / scale,
+          fill: "#fff",
+          stroke: "#00816f",
+          "stroke-width": 3,
+          "vector-effect": "non-scaling-stroke",
+        });
+    }
+    function place() {
+      const p = current();
+      Object.assign(sheet.style, {
+        left: x + "px",
+        top: y + "px",
+        width: p.width * scale + "px",
+        height: p.height * scale + "px",
+      });
+      $("zoom").textContent = Math.round((scale / base()) * 100) + "%";
+    }
+    function base() {
+      return Math.min(
+        (view.clientWidth - 32) / current().width,
+        (view.clientHeight - 32) / current().height,
+      );
+    }
+    function fit(path) {
+      if (!current()) return;
+      let p = current(),
+        cx = p.width / 2,
+        cy = p.height / 2;
+      scale = base();
+      if (path) {
+        let xx = path.map((t) => t[0]),
+          yy = path.map((t) => t[1]);
+        let w = Math.max(...xx) - Math.min(...xx),
+          h = Math.max(...yy) - Math.min(...yy);
+        cx = Math.min(...xx) + w / 2;
+        cy = Math.min(...yy) + h / 2;
+        scale = Math.max(
+          scale,
+          Math.min(
+            32 * scale,
+            view.clientWidth / (w * 1.3 || 1),
+            view.clientHeight / (h * 1.4 || 1),
+          ),
+        );
+        if (scale === base()) {
+          cx = p.width / 2;
+          cy = p.height / 2;
+        }
+      }
+      x = view.clientWidth / 2 - scale * cx;
+      y = view.clientHeight / 2 - scale * cy;
+      place();
+      render();
+    }
+    function zoom(f, u = view.clientWidth / 2, v = view.clientHeight / 2) {
+      if (!current()) return;
+      let next = Math.max(base() * 0.5, Math.min(base() * 128, scale * f));
+      x = u - ((u - x) * next) / scale;
+      y = v - ((v - y) * next) / scale;
+      scale = next;
+      place();
+      render();
+    }
+    view.onwheel = (e) => {
+      e.preventDefault();
+      let b = view.getBoundingClientRect();
+      zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - b.left, e.clientY - b.top);
+    };
+    view.onpointerdown = (e) => {
+      if (!current()) return;
+      view.setPointerCapture(e.pointerId);
+      drag = [e.clientX, e.clientY, x, y];
+    };
+    view.onpointermove = (e) => {
+      if (drag) {
+        x = drag[2] + e.clientX - drag[0];
+        y = drag[3] + e.clientY - drag[1];
+        place();
+      }
+    };
+    view.onpointercancel = () => (drag = null);
+    view.onpointerup = (e) => {
+      if (draft && drag && Math.hypot(x - drag[2], y - drag[3]) < 4) {
+        let b = sheet.getBoundingClientRect();
+        if (
+          e.clientX >= b.left &&
+          e.clientX <= b.right &&
+          e.clientY >= b.top &&
+          e.clientY <= b.bottom
+        )
+          draft.push([
+            (e.clientX - b.left) / scale,
+            (e.clientY - b.top) / scale,
+          ]);
+        render();
+      }
+      drag = null;
+    };
+    $("plus").onclick = () => zoom(1.3);
+    $("minus").onclick = () => zoom(1 / 1.3);
+    $("grid").onclick = () => {
+      grid = !grid;
+      $("grid").classList.toggle("primary", grid);
+      render();
+    };
+    $("fit").onclick = () => fit();
+    window.onresize = () => fit();
+    $("focusRoute").onclick = () => fit(selected.path);
+    $("page").onchange = (e) => {
+      pg = +e.target.value;
+      select(rows.find((r) => r.pg === pg));
+    };
+    $("search").oninput = table;
+    $("add").onclick = () => {
+      if (!current()) return;
+      draft = draft ? null : [];
+      selected = null;
+      render();
+      table();
+    };
+    $("undo").onclick = () => {
+      draft.pop();
+      render();
+    };
+    const keys = ["wire", "src", "dst", "zone"];
+    $("finish").onclick = $("edit").onclick = () => {
+      for (let k of keys) $(k).value = selected?.[k] || "";
+      $("remove").hidden = !!draft;
+      $("editor").showModal();
+    };
+    $("cancel").onclick = () => $("editor").close();
+    $("remove").onclick = () => {
+      rows = rows.filter((r) => r !== selected);
+      dirty = true;
+      $("editor").close();
+      select(null);
+    };
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      let r = selected || { pg, path: draft };
+      for (let k of keys) r[k] = $(k).value.trim();
+      if (draft) rows.push(r);
+      r.method = draft ? "Manual" : "Edited";
+      draft = null;
+      dirty = true;
+      $("search").value = "";
+      $("editor").close();
+      select(r, true);
+    };
+    $("exportCsv").onclick = () => {
+      const quote = (v) =>
+        '"' +
+        String(v)
+          .replace(/^(?=\s*[=+@-])/, "'")
+          .replaceAll('"', '""') +
+        '"';
+      let data = [
+        [
+          "Wire",
+          "From",
+          "To",
+          "Page",
+          "Zone",
+          "Zone source",
+          "Method",
+          "Status",
+        ],
+        ...visible().map((r) => [
+          ...fields(r),
+          r.zone ? "Entered" : "Generated",
+          r.method,
+          "Verify against source",
+        ]),
+      ];
+      let a = document.createElement("a");
+      a.download = "connections.csv";
+      a.href = URL.createObjectURL(
+        new Blob(
+          ["\ufeff" + data.map((row) => row.map(quote).join(",")).join("\r\n")],
+          { type: "text/csv" },
+        ),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    async function load(file) {
+      if (
+        busy ||
+        ((dirty || draft) &&
+          !confirm("Discard current work and open another drawing?"))
+      )
+        return;
+      busy = true;
+      $("message").textContent = "Reading pages and tracing lines…";
+      document.querySelector(".panels").inert = true;
+      try {
+        let res = await fetch(file ? "/trace" : "/sample", {
+          method: "POST",
+          headers: { "X-WireAtlas": "local" },
+          body: file || null,
+        });
+        if (!res.ok) throw Error();
+        pages = await res.json();
+        rows = pages.flatMap((p, pg) =>
+          p.rows.map((r) => ({ ...r, pg, method: p.mode })),
+        );
+        $("name").textContent = file?.name || "Training panels.pdf";
+        $("summary").textContent =
+          pages.length +
+          " page(s) · " +
+          (file ? "Local file" : "Synthetic sample");
+        $("page").replaceChildren(
+          ...pages.map((p, i) => new Option("Page " + (i + 1), i)),
+        );
+        pg = 0;
+        dirty = false;
+        draft = null;
+        delete sheet.dataset.page;
+        $("search").value = "";
+        select(rows[0]);
+        $("message").textContent =
+          "Review required · " +
+          rows.length +
+          " candidates. Check every ID and route against the original. " +
+          (pages.some((p) => !p.rows.length)
+            ? "Some sheets have no matches. Use + Trace to add routes. "
+            : "") +
+          "For document review only.";
+      } catch {
+        $("message").textContent =
+          "Unable to open. Use an unlocked PDF, PNG, JPEG or TIFF up to 50 MB and 80 pages with the local server running.";
+      } finally {
+        busy = false;
+        document.querySelector(".panels").inert = false;
+      }
+    }
+    $("demo").onclick = () => load();
+    $("openFile").onclick = () => $("file").click();
+    $("file").onchange = (e) => {
+      if (e.target.files.length) load(e.target.files[0]);
+      e.target.value = "";
+    };
+    load();
+  </script>
+</html>

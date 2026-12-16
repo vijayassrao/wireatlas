@@ -1,0 +1,196 @@
+"""Page coordinates are PDF points or source pixels for plain images."""
+
+import base64
+import csv
+import re
+import subprocess
+from math import dist, sqrt
+from statistics import median
+
+import cv2
+import numpy as np
+import pymupdf as pdf
+
+ID = re.compile(r"(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9][A-Za-z0-9.:/_+-]{1,49}")
+WIRE = re.compile(r"^(?:WIRE|W|CBL|NET|CABLE)[-_.]?\d", re.I)
+
+
+def raster(gray, scale):
+    """Separate long line strokes from lettering before local OCR."""
+    ink = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+    length = max(16, min(55, min(gray.shape) // 30))
+    strokes = []
+    mask = np.zeros_like(gray)
+    for horizontal in (True, False):
+        kernel = (length, 1) if horizontal else (1, length)
+        lines = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones(kernel[::-1], np.uint8))
+        mask |= lines
+        for x, y, w, h, area in cv2.connectedComponentsWithStats(lines)[2][1:].tolist():
+            if horizontal and w > h * 4:
+                a, b = (x, y + h / 2), (x + w, y + h / 2)
+            elif not horizontal and h > w * 4:
+                a, b = (x + w / 2, y), (x + w / 2, y + h)
+            else:
+                continue
+            strokes.append(tuple((i / scale, j / scale) for i, j in (a, b)))
+    clean = gray.copy()
+    clean[cv2.dilate(mask, np.ones((3, 3), np.uint8)) > 0] = 255
+    try:
+        data = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11", "tsv"],
+            input=cv2.imencode(".png", clean)[1].tobytes(),
+            capture_output=True,
+            timeout=60,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return strokes, [], "OCR unavailable • add traces manually"
+    words = []
+    for row in csv.DictReader(
+        data.stdout.decode().splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE
+    ):
+        if row["text"]:
+            x, y, w, h = [
+                int(row[k]) / scale for k in ("left", "top", "width", "height")
+            ]
+            words.append((x, y, x + w, y + h, row["text"]))
+    return strokes, words, "Scan / OCR"
+
+
+def routes(lines, tol):
+    # Snap nearby endpoints. Never join two strokes just because they cross.
+    buckets, nodes, graph = {}, [], []
+
+    def node(p):
+        x, y = (int(t // tol) for t in p)
+        for i in range(x - 1, x + 2):
+            for j in range(y - 1, y + 2):
+                for k in buckets.get((i, j), []):
+                    if dist(p, nodes[k]) <= tol:
+                        return k
+        buckets.setdefault((x, y), []).append(len(nodes))
+        nodes.append(p)
+        graph.append(set())
+        return len(nodes) - 1
+
+    for a, b in lines:
+        if dist(a, b) > tol:
+            i, j = node(a), node(b)
+            if i != j:
+                graph[i].add(j)
+                graph[j].add(i)
+    for start, edges in enumerate(graph):
+        if len(edges) != 1:
+            continue
+        prev, cur = start, next(iter(edges))
+        path = [nodes[start], nodes[cur]]
+        while len(graph[cur]) == 2:
+            prev, cur = cur, next(iter(graph[cur] - {prev}))
+            path.append(nodes[cur])
+        if len(graph[cur]) == 1 and start < cur:
+            yield path
+
+
+def match(lines, words):
+    refs = [(*w[:4], w[4]) for w in words if ID.fullmatch(w[4])]
+    if not refs:
+        return []
+    unit = max(2, median(w[3] - w[1] for w in refs))
+
+    def gap(p, w):
+        x, y = p
+        return dist(p, (max(w[0], min(x, w[2])), max(w[1], min(y, w[3]))))
+
+    def nearest(pt):
+        choices = [(gap(pt, w), w) for w in refs if not WIRE.match(w[4])]
+        return min(choices, default=(float("inf"), None))
+
+    rows = []
+    for path in routes(lines, unit * 0.27):
+        if dist(path[0], path[-1]) < unit * 3:
+            continue
+        axis = int(abs(path[0][1] - path[-1][1]) > abs(path[0][0] - path[-1][0]))
+        if path[-1][axis] < path[0][axis]:
+            path.reverse()
+        da, a = nearest(path[0])
+        db, b = nearest(path[-1])
+        if any(
+            abs(p[1 - axis] - (w[1 - axis] + w[3 - axis]) / 2) > unit * 1.35
+            for p, w in [(path[0], a), (path[-1], b)]
+            if w
+        ):
+            continue
+        if max(da, db) > unit * 4 or a == b:
+            continue
+        labels = []
+        for w in refs:
+            if w in (a, b):
+                continue
+            x, y = (w[0] + w[2]) / 2, (w[1] + w[3]) / 2
+            for (u, v), (r, s) in zip(path, path[1:]):
+                dx, dy = r - u, s - v
+                t = ((x - u) * dx + (y - v) * dy) / (dx * dx + dy * dy)
+                if 0 < t < 1:
+                    d = dist((x, y), (u + t * dx, v + t * dy))
+                    if d < unit * 1.65:
+                        labels.append((not WIRE.match(w[4]), d, w))
+        tag = min(labels)[2] if labels else None
+        rows.append(
+            dict(
+                wire=tag[4] if tag else "",
+                src=a[4],
+                dst=b[4],
+                path=path,
+                boxes=[w[:4] for w in (a, b, tag) if w],
+            )
+        )
+    return sorted(rows, key=lambda r: r["path"][0][1])
+
+
+def analyze(raw):
+    with pdf.open(stream=raw) as doc:
+        if doc.needs_pass or not 1 <= len(doc) <= 80:
+            raise ValueError
+        pages = []
+        for page in doc:
+            width, height = page.rect.width, page.rect.height
+            scale = min(
+                3 if doc.is_pdf else 1.5,
+                14000 / max(width, height),
+                sqrt(min(12e6, 100e6 / len(doc)) / (width * height)),
+            )
+            pix = page.get_pixmap(matrix=pdf.Matrix(scale, scale), colorspace=pdf.csRGB)
+            gray = cv2.cvtColor(
+                np.frombuffer(pix.samples, dtype=np.uint8).reshape(
+                    pix.height, pix.width, 3
+                ),
+                cv2.COLOR_RGB2GRAY,
+            )
+            rot = page.rotation_matrix
+            words = [
+                (*tuple(pdf.Rect(w[:4]) * rot), w[4]) for w in page.get_text("words")
+            ]
+            lines = [
+                (tuple(t[1] * rot), tuple(t[2] * rot))
+                for d in page.get_drawings()
+                if d["type"] != "f"
+                for t in d["items"]
+                if t[0] == "l"
+            ]
+            mode = "Vector PDF"
+            if not lines or not any(ID.fullmatch(w[4]) for w in words):
+                strokes, ocr, mode = raster(gray, scale)
+                lines = strokes or lines
+                if not any(ID.fullmatch(w[4]) for w in words):
+                    words = ocr
+            image = base64.b64encode(pix.tobytes("png")).decode()
+            pages.append(
+                dict(
+                    width=width,
+                    height=height,
+                    image=image,
+                    mode=mode,
+                    rows=match(lines, words),
+                )
+            )
+        return pages
