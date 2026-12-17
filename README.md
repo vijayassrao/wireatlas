@@ -1,5 +1,8 @@
 # WireAtlas
 
+**[Try WireAtlas in your browser](https://vijayassrao.github.io/wireatlas-demo/)** — trace preloaded synthetic wiring sheets, no login or installation needed. The demo uses sample data only; use the full local tool below to process your own diagrams.
+
+
 A diagram review tool that turns labeled wiring diagrams into a searchable connection table. Select a row to highlight the route and its reference labels on the original sheet. The included two-page drawing is entirely synthetic.
 
 **New here?** [Read the user guide](docs/GUIDE.md) or [see the mobile Help Center](docs/help-mobile.png). In WireAtlas, choose **Take a tour** or open **Help** to search for an answer. Press **?** outside a text field to open help and **Escape** to return.
