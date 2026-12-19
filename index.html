@@ -595,6 +595,158 @@
     #learn[hidden] {
       display: none;
     }
+    /* WireAtlas drafting desk. No external fonts, assets or dependencies. */
+    :root {
+      color-scheme: light;
+      --wa-ink: #192b3b;
+      --wa-muted: #485e70;
+      --wa-navy: #122436;
+      --wa-surface: #fff;
+      --wa-edge: #ccd7e1;
+      --wa-soft: #eef3f7;
+      --wa-track: #0d6a54;
+      --wa-track-down: #094c3d;
+      --wa-line: #a9bbcb;
+      --wa-radius: 12px;
+      --wa-outline: #006a9b;
+    }
+    body {
+      background: #eaf0f4;
+      color: var(--wa-ink);
+      font: 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    header {
+      display: grid;
+      grid-template-columns: auto max-content minmax(1rem,1fr) repeat(5,max-content);
+      gap: 9px 12px;
+      padding: clamp(14px,2vw,24px) max(20px,calc((100% - 1480px)/2));
+      background: var(--wa-navy);
+      border-bottom: 3px solid #61bda6;
+    }
+    header > svg {color:#71d2ba}
+    header > strong {font-weight:720;font-size:22px;letter-spacing:-.045em}
+    header small {margin-left:0;color:#a6d7d2;font-size:11px;white-space:nowrap}
+    header button, header select {background:#20384d;color:#fff;border-color:#62788d}
+    header button:not(.primary):not(:disabled):hover {background:#2c465b;color:#fff;border-color:#a6d7d2}
+    header #openFile {background:#b5ebd8;color:#0d382d;border-color:transparent}
+    header #openFile:hover {background:#d6f7e9;color:#0d382d}
+    #notice {padding:9px max(20px,calc((100% - 1480px)/2));color:#573c11}
+    #learn {
+      padding:10px max(20px,calc((100% - 1480px)/2));
+      color:#214e54;background:#dcecf0;border-bottom:1px solid var(--wa-edge)
+    }
+    button, input, select {
+      font-size:13px;
+      border-radius:7px;
+      border-color:var(--wa-line);
+      min-height:36px;
+    }
+    button {font-weight:620}
+    button.primary {background:var(--wa-track);color:white}
+    button.primary:hover {background:var(--wa-track-down);color:white}
+    button:disabled {opacity:.63}
+    :is(button,select,input,summary):focus-visible {
+      outline: 2px solid var(--wa-outline);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px white;
+    }
+    header :is(button,select):focus-visible {outline-color:#a4efd9;box-shadow:none}
+    main {width:min(1480px,calc(100% - 40px));margin:26px auto 30px}
+    #message:empty {margin:0}
+    main > .tools {
+      display:grid;
+      grid-template-columns:minmax(0,1fr) repeat(3,max-content);
+      align-items:center;
+      column-gap:9px;
+      row-gap:2px;
+      margin-bottom:18px;
+    }
+    #name {grid-column:1;grid-row:1;font-size:clamp(22px,3.1vw,36px);line-height:1.08;letter-spacing:-.045em}
+    #summary {grid-column:1;grid-row:2;color:var(--wa-muted);width:auto;font-size:12px}
+    main > .tools > #save {grid-column:2;grid-row:1 / 3;margin-left:0}
+    main > .tools > #restore {grid-column:3;grid-row:1 / 3}
+    main > .tools > #exportCsv {grid-column:4;grid-row:1 / 3}
+    .panels {grid-template-columns:minmax(0, 2fr) minmax(0, 3fr);gap:14px}
+    .panels > * {min-width:0}
+    aside,section,dialog {border-color:var(--wa-edge);border-radius:var(--wa-radius);box-shadow:0 2px 6px #172f4110}
+    .panels .bar {
+      min-height:64px;padding:11px 13px;row-gap:8px;
+      border-color:var(--wa-edge);background:#fcfdfe
+    }
+    .panels .bar h2 {font-size:16px;letter-spacing:-.018em}
+    #count {font:650 12px/1.35 ui-monospace,Consolas,monospace;background:#e1f3ee}
+    #search {width:min(100%,172px)}
+    #list,#view {height:clamp(350px,62vh,900px)}
+    #list {scrollbar-color:#879eae #f0f5f8}
+    #list table {min-width:390px;table-layout:fixed}
+    #list th {z-index:1;background:#eaf1f6;color:#334f63;border-bottom-color:#becdd9}
+    #list tbody tr:nth-child(even):not(.active):not(:hover) {background:#f4f7fa}
+    #list td,#list th {padding:11px 7px}
+    #list tbody tr:not(.active):hover {background:#e9f4f3}
+    #list tbody tr.active {background:#d3eee6;color:#0a5946}
+    #view {
+      background-color:#dde7ee;
+      background-image:linear-gradient(#526f8420 1px,transparent 1px),linear-gradient(90deg,#526f8420 1px,transparent 1px);
+      background-size:18px 18px;
+    }
+    #sheet {box-shadow:0 3px 14px #293f5435}
+    #zoom {font:650 12px/1.35 ui-monospace,Consolas,monospace}
+    #mode {color:var(--wa-muted)}
+    footer {border-color:var(--wa-edge);background:#fcfdfe}
+    main > small {display:block;padding-top:12px;color:var(--wa-muted)}
+    dialog {max-width:calc(100% - 24px);color:var(--wa-ink);border-color:#a5b8c8}
+    .helpHead {background:var(--wa-navy)}
+    #welcome {background:#e2f2ee;border:1px solid #b7ded5}
+    #links {background:#eaf4f1}
+    @media (max-width: 1050px) {
+      header {display:flex;gap:7px;padding:12px 20px}
+      header > small {display:inline;margin-left:auto}
+      .panels {grid-template-columns:minmax(0,1fr)}
+      #view {height:clamp(265px,53dvh,570px)}
+      #list {height:clamp(245px,39dvh,410px)}
+      #list table {min-width:390px}
+    }
+    @media (max-width: 600px) {
+      header {
+        display:grid;grid-template-columns:auto minmax(0,1fr) max-content;
+        padding:12px;gap:8px;
+      }
+      header > svg {grid-column:1;grid-row:1}
+      header > strong {grid-column:2;grid-row:1;font-size:20px}
+      header > small {grid-column:1 / 4;grid-row:2;margin:0}
+      #helpBtn {grid-column:3;grid-row:1;margin:0}
+      #demo {grid-column:1 / 3;grid-row:3;margin:0}
+      #split {grid-column:3;grid-row:3}
+      #kind {grid-column:1 / 3;grid-row:4;width:100%}
+      #openFile {grid-column:3;grid-row:4}
+      #notice,#learn {padding:9px 12px}
+      main {width:calc(100% - 24px);margin:14px auto 24px}
+      main > .tools {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      #name,#summary {grid-column:1 / -1}
+      main > .tools > #save {grid-column:1;grid-row:3}
+      main > .tools > #restore {grid-column:2;grid-row:3}
+      main > .tools > #exportCsv {grid-column:3;grid-row:3}
+      main > .tools > button {padding:6px;font-size:12px}
+      #page {max-width:100%}
+      section > .bar > #mode {margin-left:auto}
+      .panels .bar {padding:9px;gap:6px}
+      :is(header,.panels) :is(button,select), main > .tools > button {min-height:44px}
+      #search {min-width:0;flex:1;width:auto;font-size:16px}
+      #list td,#list th {padding:10px 6px;font-size:12px}
+      .panels footer {gap:7px;padding:10px}
+      #focusRoute {margin-left:0}
+      #view {height:clamp(250px,51dvh,480px)}
+    }
+    @media (max-width: 360px) {
+      header > strong {font-size:18px}
+      header button, header select {font-size:12px;padding-inline:7px}
+      #split,#openFile {max-width:155px;white-space:normal}
+      #search {flex-basis:100%;margin-left:0}
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {scroll-behavior:auto !important;transition:none !important;animation:none !important}
+    }
+
   </style>
   <header>
     <svg

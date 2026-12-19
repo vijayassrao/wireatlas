@@ -1,5 +1,13 @@
 # WireAtlas changelog
 
+## v0.4.1 (unreleased)
+
+- Give the full local browser app a drafting-desk layout with a clearly separated drawing workspace and connection table.
+- Improve narrow-screen controls, font legibility, keyboard focus visibility, and reduced-motion support. The drafting grid around the sheet is decorative; the existing Grid control still shows review coordinates.
+- Keep tracing, Help, review storage, CSV export, and the standalone app URLs unchanged. This update does not replace the separately hosted sample-only demo.
+
+Save open work, update the project folder, and restart the local server. No new packages or review migration are required.
+
 ## v0.4.0
 
 - Learn the main controls with a five-step tour that leaves the current review open.
