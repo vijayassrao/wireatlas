@@ -34,6 +34,8 @@ On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`. Open **http://
 
 ## Review workflow
 
+In the full local tool, the original drawing sits on a drafting-grid backdrop with the connection table beside it on wide screens and below it on narrow screens. The backdrop is only a visual frame; use **Grid** to show actual review coordinates. No new dependencies or changes to saved reviews are required.
+
 1. Try the sample or select **Upload PDF / image** for a trusted PDF, PNG, JPEG or TIFF. Limits are 50 MiB and 80 pages. Split large documents to retain finer detail.
 2. Search by wire, endpoint, page or grid. Select any row to switch sheets and highlight the route in green and source labels in amber. Zoom with the wheel and drag to pan. Fit resets the view. Locate centers the selected route.
 3. Turn on **Grid** for six rows A–F and eight columns 1–8. Each row lists the two endpoint cells. Use **Edit** to enter printed zones, correct IDs or remove false matches. Editing text preserves the original evidence boxes. Redraw incorrect geometry.
@@ -58,7 +60,7 @@ Run `python -m unittest -v` for synthetic regression tests. Run `python sample.p
 
 ## Versions and project records
 
-Current version **v0.4.0**. See the [changelog](CHANGELOG.md) for version-specific updates and [project notes](docs/PROJECT.md) for design decisions, reproducible checks, known gaps and instructions for opening older versions. The [maintenance checklist](AGENTS.md) covers future updates.
+Latest published version **v0.4.0**. This branch prepares **v0.4.1**, a browser interface refresh. See the [changelog](CHANGELOG.md) for version-specific updates and [project notes](docs/PROJECT.md) for design decisions, reproducible checks, known gaps and instructions for opening older versions. The [maintenance checklist](AGENTS.md) covers future updates.
 
 ## Select pages and group diagrams
 
