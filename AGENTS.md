@@ -8,3 +8,11 @@ For every completed project update, follow these steps without waiting for a sep
 4. Update README.md for current setup and use. Append project notes covering decisions, limitations, validation and next steps. Add a new CHANGELOG.md entry with upgrade instructions. Keep previous entries.
 5. Commit reviewed files in new commits. Preserve all prior commits, tags and releases. Never force-push, rewrite published history or reuse a version. Use a new corrective commit to undo a change.
 6. For each completed, tested version, create a new annotated vMAJOR.MINOR.PATCH tag. Publish the commit and tag to the confirmed WireAtlas repository and create a GitHub release from that version's notes. Verify the public URL and commit before reporting publication. If blocked, keep the work locally and report the exact blocker.
+
+
+## Reuse Graphify across chats
+
+- At the start of each project chat, read the latest project handoff and relevant sections of graphify-out/GRAPH_REPORT.md if present. Query graphify-out/graph.json selectively. Check branch, source changes and current files before relying on saved information. Prefer existing project paths and commands.
+- During project work, generate a missing Graphify graph when supported. Refresh it incrementally when covered sources change. Save graph.json and GRAPH_REPORT.md in the project after each generation. Before finishing meaningful work, update the existing handoff or graphify-out/HANDOFF.md with the project goal, current progress, checks, open issues and next step. Keep it concise and skip unchanged updates.
+- Without a GitHub remote, keep these files in the local project folder across sessions. When a GitHub repository is created or connected, include existing safe files and these instructions in the first authorized sync. On subsequent changes commit and push reviewed updates with the work to the project's authorized branch, following its review rules. Verify the remote files.
+- Check repository visibility. Exclude secrets, private discussions, sensitive metadata, unrelated files and caches. If needed, narrow ignore rules for only the reviewed files. If storage, Graphify, safe publication or write access is unavailable, report what is missing, stale or local only. Never claim a sync without verification.
