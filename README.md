@@ -65,3 +65,11 @@ Latest published version **v0.4.0**. This branch prepares **v0.4.1**, a browser 
 ## Select pages and group diagrams
 
 Upload a multi-page PDF in Wiring mode. Select **Find wiring diagrams** for suggestions or **Whole document** for all sheets. Search by page number or embedded PDF text. Check or uncheck individual pages. For one drawing spread across sheets, check **Selected pages form one wiring diagram**. For several drawings assign a group name to each related set. Choose **Trace selected** and select a result to review its cross-page matches. See the project notes for the matching rules and privacy limits.
+
+## Stars and AI-assisted use
+
+If you clone this repository and find it useful, please consider giving it a GitHub star.
+
+If you used an AI assistant to clone or work with this repo and want to let the maintainer know, you can write `AI-assisted use` in a relevant GitHub discussion, issue, or pull request. Please don’t open a new issue just to report a clone. If you’re using an agent, have the account owner decide whether to star or post.
+
+This is optional. Cloning does not trigger a notification or add tracking, and starring or disclosing AI use is not a condition of use.
